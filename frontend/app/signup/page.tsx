@@ -1,20 +1,19 @@
 "use client";
 
 export default function Signup() {
-  async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+ async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
+  e.preventDefault();
+  console.log("SIGNUP CLICKED");
 
-    const form = new FormData(e.currentTarget);
-    const data = Object.fromEntries(form);
+  const data = Object.fromEntries(new FormData(e.currentTarget));
+  const res = await fetch("http://localhost:5000/api/signup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
 
-    const res = await fetch("http://localhost:5000/api/signup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-
-    console.log(await res.json());
-  }
+  console.log("BACKEND:", res.status, await res.text());
+}
 
   return (
     <form onSubmit={handleSignup}>
