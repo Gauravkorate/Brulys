@@ -16,4 +16,18 @@ model User {
   status         String   @default("PENDING_VERIFICATION")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+  otpVerifications OtpVerification[]
+}
+model OtpVerification {
+  id         String   @id @default(cuid())
+  userId     String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int      @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
