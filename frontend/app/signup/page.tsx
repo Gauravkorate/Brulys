@@ -1,5 +1,6 @@
+const [loading, setLoading] = useState(false);
 "use client";
-
+import { useState } from "react";
 export default function Signup() {
  async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
   e.preventDefault();
