@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "../../lib/prisma.js";
+import crypto from "node:crypto";
 
 export async function createSignup(data: {
   email: string;
@@ -23,7 +24,14 @@ export async function createSignup(data: {
     },
   });
 
-  const otp = Math.floor(100000 + Math.random() * 900000);
+  const otp = crypto.randomInt(100000, 1000000).toString();
+  await prisma.otpVerification.create({
+    data: {
+      userId: user.id,
+      codeHash: await bcrypt.hash(otp, 10),
+      expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+    },
+  });
   console.log("DEV OTP:", otp);
 
   return { message: "Signup successful. Verify OTP.", userId: user.id };
