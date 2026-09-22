@@ -1,23 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export default function VerifyOtp() {
   const router = useRouter();
 
-  const [userId, setUserId] = useState("");
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    const id = localStorage.getItem("brulysUserId");
-    setUserId(id || "");
-  }, []);
-
   async function handleVerify(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    const userId = localStorage.getItem("brulysUserId");
 
     if (!userId) {
       setMessage("User ID missing. Please sign up again.");
