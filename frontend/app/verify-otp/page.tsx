@@ -1,6 +1,5 @@
 "use client";
 
-
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -22,6 +21,11 @@ export default function VerifyOtp() {
 
     setLoading(true);
     setMessage("");
+
+    useEffect(() => {
+      const id = localStorage.getItem("brulysUserId");
+      setUserId(id || "");
+    }, []);
 
     try {
       const res = await fetch("http://localhost:5000/api/signup/verify-otp", {
