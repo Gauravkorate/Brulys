@@ -1,15 +1,20 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export default function VerifyOtp() {
   const router = useRouter();
-  const [userId, setUserId] = useState("");
 
+  const [userId, setUserId] = useState("");
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const id = localStorage.getItem("brulysUserId");
+    setUserId(id || "");
+  }, []);
 
   async function handleVerify(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -22,22 +27,20 @@ export default function VerifyOtp() {
     setLoading(true);
     setMessage("");
 
-    useEffect(() => {
-      const id = localStorage.getItem("brulysUserId");
-      setUserId(id || "");
-    }, []);
-
     try {
-      const res = await fetch("http://localhost:5000/api/signup/verify-otp", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          userId,
-          otp,
-        }),
-      });
+      const res = await fetch(
+        "http://localhost:5000/api/signup/verify-otp",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            userId,
+            otp,
+          }),
+        }
+      );
 
       const data = await res.json();
 
@@ -47,6 +50,8 @@ export default function VerifyOtp() {
       }
 
       setMessage("OTP verified successfully!");
+
+      localStorage.removeItem("brulysUserId");
 
       setTimeout(() => {
         router.push("/profile");
@@ -62,7 +67,7 @@ export default function VerifyOtp() {
     <main>
       <h1>Verify OTP</h1>
 
-      <p>Enter the 6-digit OTP sent to your email.</p>
+      <p>Enter the 6-digit OTP.</p>
 
       <form onSubmit={handleVerify}>
         <input
@@ -71,11 +76,16 @@ export default function VerifyOtp() {
           maxLength={6}
           placeholder="Enter OTP"
           value={otp}
-          onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+          onChange={(e) =>
+            setOtp(e.target.value.replace(/\D/g, ""))
+          }
           required
         />
 
-        <button type="submit" disabled={loading || otp.length !== 6}>
+        <button
+          type="submit"
+          disabled={loading || otp.length !== 6}
+        >
           {loading ? "Verifying..." : "Verify OTP"}
         </button>
       </form>
