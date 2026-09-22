@@ -34,6 +34,7 @@ export async function createSignup(data: {
   });
 
   console.log(`DEV OTP for ${user.email}: ${otp}`);
+  console.log(`USER ID: ${user.id}`);
 
   return {
     message: "Signup successful. Verify OTP.",
