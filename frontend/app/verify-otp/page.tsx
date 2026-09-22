@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+
 import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 export default function VerifyOtp() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const userId = searchParams.get("userId");
+  const [userId, setUserId] = useState("");
 
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
