@@ -40,7 +40,7 @@ async function compressImage(file: File): Promise<File> {
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
   const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/webp", 0.8)
+    canvas.toBlob(resolve, "image/webp", 0.8),
   );
 
   URL.revokeObjectURL(previewUrl);
@@ -49,13 +49,9 @@ async function compressImage(file: File): Promise<File> {
     return file;
   }
 
-  return new File(
-    [blob],
-    file.name.replace(/\.[^.]+$/, ".webp"),
-    {
-      type: "image/webp",
-    }
-  );
+  return new File([blob], file.name.replace(/\.[^.]+$/, ".webp"), {
+    type: "image/webp",
+  });
 }
 
 export default function PhotoPicker({ onChange }: Props) {
@@ -105,9 +101,7 @@ export default function PhotoPicker({ onChange }: Props) {
     updatePhotos([...photos, ...compressed]);
   }
 
-  async function handleFileChange(
-    e: React.ChangeEvent<HTMLInputElement>
-  ) {
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files || []);
     await addFiles(files);
 
@@ -156,51 +150,50 @@ export default function PhotoPicker({ onChange }: Props) {
       return;
     }
 
-    const canvas = document.createElement("canvas");
-
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-
-    const context = canvas.getContext("2d");
-
-    if (!context) {
+    if (!video.videoWidth || !video.videoHeight) {
+      setMessage("Camera is still loading. Please try again.");
       return;
     }
 
-    context.drawImage(
-      video,
-      0,
-      0,
-      canvas.width,
-      canvas.height
-    );
+    try {
+      const canvas = document.createElement("canvas");
 
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.9)
-    );
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
 
-    if (!blob) {
-      return;
-    }
+      const context = canvas.getContext("2d");
 
-    const file = new File(
-      [blob],
-      `brulys-${Date.now()}.jpg`,
-      {
-        type: "image/jpeg",
+      if (!context) {
+        setMessage("Unable to capture photo.");
+        return;
       }
-    );
 
-    await addFiles([file]);
-    closeCamera();
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", 0.9),
+      );
+
+      if (!blob) {
+        setMessage("Unable to create photo.");
+        return;
+      }
+
+      const file = new File([blob], `brulys-${Date.now()}.jpg`, {
+        type: "image/jpeg",
+      });
+
+      await addFiles([file]);
+      closeCamera();
+    } catch {
+      setMessage("Unable to capture photo.");
+    }
   }
 
   function removePhoto(index: number) {
     URL.revokeObjectURL(photos[index].preview);
 
-    updatePhotos(
-      photos.filter((_, photoIndex) => photoIndex !== index)
-    );
+    updatePhotos(photos.filter((_, photoIndex) => photoIndex !== index));
   }
 
   function makePrimary(index: number) {
@@ -210,10 +203,7 @@ export default function PhotoPicker({ onChange }: Props) {
       return;
     }
 
-    const reordered = [
-      selected,
-      ...photos.filter((_, i) => i !== index),
-    ];
+    const reordered = [selected, ...photos.filter((_, i) => i !== index)];
 
     updatePhotos(reordered);
   }
@@ -222,10 +212,7 @@ export default function PhotoPicker({ onChange }: Props) {
     <section>
       <h2>Profile Photos</h2>
 
-      <p>
-        Add up to 5 photos. Your first photo is your main profile
-        photo.
-      </p>
+      <p>Add up to 5 photos. Your first photo is your main profile photo.</p>
 
       <div
         style={{
@@ -251,18 +238,12 @@ export default function PhotoPicker({ onChange }: Props) {
               {index === 0 ? (
                 <strong>Main Photo</strong>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => makePrimary(index)}
-                >
+                <button type="button" onClick={() => makePrimary(index)}>
                   Make Main
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => removePhoto(index)}
-              >
+              <button type="button" onClick={() => removePhoto(index)}>
                 Remove
               </button>
             </div>
@@ -272,17 +253,11 @@ export default function PhotoPicker({ onChange }: Props) {
 
       {photos.length < 5 && (
         <div style={{ marginTop: "16px" }}>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-          >
+          <button type="button" onClick={() => fileInputRef.current?.click()}>
             Upload Photo
           </button>
 
-          <button
-            type="button"
-            onClick={openCamera}
-          >
+          <button type="button" onClick={openCamera}>
             Take Photo
           </button>
 
@@ -316,17 +291,11 @@ export default function PhotoPicker({ onChange }: Props) {
           />
 
           <div>
-            <button
-              type="button"
-              onClick={capturePhoto}
-            >
+            <button type="button" onClick={capturePhoto}>
               Capture
             </button>
 
-            <button
-              type="button"
-              onClick={closeCamera}
-            >
+            <button type="button" onClick={closeCamera}>
               Cancel
             </button>
           </div>
