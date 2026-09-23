@@ -14,6 +14,10 @@ export async function createProfile(data: {
   languages: string[];
   interests: string[];
   lookingFor: string[];
+  questions?: {
+    question: string;
+    answer: string;
+  }[];
 }) {
   const user = await prisma.user.findUnique({
     where: { id: data.userId },
@@ -35,23 +39,23 @@ export async function createProfile(data: {
     throw new Error("Profile already exists");
   }
 
- const profile = await prisma.profile.create({
-  data: {
-    userId: data.userId,
-    name: data.name,
-    gender: data.gender,
-    sexualOrientation: data.sexualOrientation ?? null,
-    bio: data.bio,
-    city: data.city,
-    country: data.country,
-    profession: data.profession ?? null,
-    university: data.university ?? null,
-    company: data.company ?? null,
-    languages: data.languages,
-    interests: data.interests,
-    lookingFor: data.lookingFor,
-  },
-});
+  const profile = await prisma.profile.create({
+    data: {
+      userId: data.userId,
+      name: data.name,
+      gender: data.gender,
+      sexualOrientation: data.sexualOrientation ?? null,
+      bio: data.bio,
+      city: data.city,
+      country: data.country,
+      profession: data.profession ?? null,
+      university: data.university ?? null,
+      company: data.company ?? null,
+      languages: data.languages,
+      interests: data.interests,
+      lookingFor: data.lookingFor,
+    },
+  });
 
-return profile;
+  return profile;
 }
