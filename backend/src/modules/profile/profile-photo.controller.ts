@@ -7,7 +7,20 @@ export async function uploadProfilePhotos(
 ) {
   try {
     const profileId = req.params.profileId;
-    const files = req.files as Express.Multer.File[];
+
+    if (typeof profileId !== "string") {
+      return res.status(400).json({
+        message: "Invalid profile ID",
+      });
+    }
+
+    const files = req.files as Express.Multer.File[] | undefined;
+
+    if (!files?.length) {
+      return res.status(400).json({
+        message: "No photos uploaded",
+      });
+    }
 
     const profile = await prisma.profile.findUnique({
       where: { id: profileId },
@@ -16,12 +29,6 @@ export async function uploadProfilePhotos(
     if (!profile) {
       return res.status(404).json({
         message: "Profile not found",
-      });
-    }
-
-    if (!files?.length) {
-      return res.status(400).json({
-        message: "No photos uploaded",
       });
     }
 
