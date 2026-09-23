@@ -56,6 +56,16 @@ export async function createProfile(data: {
       lookingFor: data.lookingFor,
     },
   });
+  if (data.questions?.length) {
+    await prisma.profileQuestionAnswer.createMany({
+      data: data.questions.map((item, index) => ({
+        profileId: profile.id,
+        question: item.question,
+        answer: item.answer,
+        position: index,
+      })),
+    });
+  }
 
   return profile;
 }
