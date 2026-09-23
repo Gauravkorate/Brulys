@@ -234,6 +234,7 @@ export default function PhotoPicker({ onChange }: Props) {
       >
         {photos.map((photo, index) => (
           <div key={photo.preview}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={photo.preview}
               alt={`Profile ${index + 1}`}
