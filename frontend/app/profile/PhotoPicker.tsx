@@ -158,10 +158,11 @@ export default function PhotoPicker({ onChange }: Props) {
     const video = videoRef.current;
 
     if (!video) {
+      setMessage("Camera is not ready.");
       return;
     }
 
-    if (!video.videoWidth || !video.videoHeight) {
+    if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
       setMessage("Camera is still loading. Please try again.");
       return;
     }
@@ -181,9 +182,9 @@ export default function PhotoPicker({ onChange }: Props) {
 
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/jpeg", 0.9),
-      );
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, "image/jpeg", 0.9);
+      });
 
       if (!blob) {
         setMessage("Unable to create photo.");
@@ -194,9 +195,28 @@ export default function PhotoPicker({ onChange }: Props) {
         type: "image/jpeg",
       });
 
-      await addFiles([file]);
+      const compressedFile = await compressImage(file);
+
+      const photo = {
+        file: compressedFile,
+        preview: URL.createObjectURL(compressedFile),
+      };
+
+      if (photos.length >= 5) {
+        setMessage("Maximum 5 photos allowed.");
+        return;
+      }
+
+      const nextPhotos = [...photos, photo];
+
+      setPhotos(nextPhotos);
+      onChange(nextPhotos.map((item) => item.file));
+
+      console.log("BRULYS PHOTO CAPTURED:", compressedFile);
+
       closeCamera();
-    } catch {
+    } catch (error) {
+      console.error("PHOTO CAPTURE ERROR:", error);
       setMessage("Unable to capture photo.");
     }
   }
