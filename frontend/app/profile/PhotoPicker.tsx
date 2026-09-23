@@ -125,12 +125,6 @@ export default function PhotoPicker({ onChange }: Props) {
       });
 
       streamRef.current = stream;
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
-
       setCameraOpen(true);
     } catch {
       setMessage("Camera permission was denied or unavailable.");
