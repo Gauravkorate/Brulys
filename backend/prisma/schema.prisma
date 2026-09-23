@@ -35,3 +35,75 @@ model OtpVerification {
 
   @@index([userId])
 }
+
+model Profile {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  name               String
+  gender             String
+  sexualOrientation  String?
+  bio                String
+  city               String
+  country            String
+  profession         String?
+  university         String?
+  company            String?
+  languages          String[]
+  interests          String[]
+  lookingFor         String[]
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos      ProfilePhoto[]
+  questions   ProfileQuestionAnswer[]
+}
+
+model ProfilePhoto {
+  id         String   @id @default(cuid())
+  profileId  String
+  url        String
+  isPrimary  Boolean  @default(false)
+  position   Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+}
+
+model ProfileQuestionAnswer {
+  id         String   @id @default(cuid())
+  profileId  String
+  question   String
+  answer     String
+  position   Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+}
+
+model UserLocation {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  latitude    Float
+  longitude   Float
+  enabled     Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model NotificationPreference {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  enabled               Boolean  @default(false)
+  activityNotifications Boolean  @default(true)
+  messageNotifications  Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
