@@ -35,21 +35,23 @@ export async function createProfile(data: {
     throw new Error("Profile already exists");
   }
 
-  return prisma.profile.create({
-    data: {
-      userId: data.userId,
-      name: data.name,
-      gender: data.gender,
-      bio: data.bio,
-      city: data.city,
-      country: data.country,
-      sexualOrientation: data.sexualOrientation ?? null,
-      profession: data.profession ?? null,
-      university: data.university ?? null,
-      company: data.company ?? null,
-      languages: data.languages,
-      interests: data.interests,
-      lookingFor: data.lookingFor,
-    },
-  });
+ const profile = await prisma.profile.create({
+  data: {
+    userId: data.userId,
+    name: data.name,
+    gender: data.gender,
+    sexualOrientation: data.sexualOrientation ?? null,
+    bio: data.bio,
+    city: data.city,
+    country: data.country,
+    profession: data.profession ?? null,
+    university: data.university ?? null,
+    company: data.company ?? null,
+    languages: data.languages,
+    interests: data.interests,
+    lookingFor: data.lookingFor,
+  },
+});
+
+return profile;
 }
