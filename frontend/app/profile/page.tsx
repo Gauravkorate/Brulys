@@ -109,7 +109,7 @@ const orientationList = [
 
 export default function Profile() {
   const router = useRouter();
-  const [photos, setPhotos] = useState<File[]>([]);
+  const [, setPhotos] = useState<File[]>([]);
 
   const [form, setForm] = useState({
     name: "",
