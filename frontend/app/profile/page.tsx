@@ -211,6 +211,7 @@ export default function Profile() {
           languages,
           interests,
           lookingFor,
+          questions,
         }),
       });
 
