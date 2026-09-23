@@ -130,6 +130,23 @@ export default function PhotoPicker({ onChange }: Props) {
       setMessage("Camera permission was denied or unavailable.");
     }
   }
+  useEffect(() => {
+    if (!cameraOpen || !videoRef.current || !streamRef.current) {
+      return;
+    }
+
+    const video = videoRef.current;
+
+    video.srcObject = streamRef.current;
+
+    void video.play().catch(() => {
+      setMessage("Unable to start camera preview.");
+    });
+
+    return () => {
+      video.srcObject = null;
+    };
+  }, [cameraOpen]);
 
   function closeCamera() {
     streamRef.current?.getTracks().forEach((track) => track.stop());
