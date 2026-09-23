@@ -17,6 +17,10 @@ model User {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   otpVerifications OtpVerification[]
+
+  profile Profile?
+userLocation UserLocation?
+notificationPreference NotificationPreference?
 }
 model OtpVerification {
   id         String   @id @default(cuid())
