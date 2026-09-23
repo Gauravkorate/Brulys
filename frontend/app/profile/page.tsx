@@ -106,6 +106,7 @@ const orientationList = [
   "Other",
   "Prefer not to say",
 ];
+const [photos, setPhotos] = useState<File[]>([]);
 
 export default function Profile() {
   const router = useRouter();
