@@ -1,0 +1,429 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+const languagesList = [
+  "English",
+  "Spanish",
+  "Mandarin Chinese",
+  "Hindi",
+  "Arabic",
+  "Portuguese",
+  "French",
+  "Bengali",
+  "Russian",
+  "Urdu",
+  "Indonesian",
+  "German",
+  "Japanese",
+  "Punjabi",
+  "Marathi",
+  "Telugu",
+  "Turkish",
+  "Korean",
+  "Vietnamese",
+  "Italian",
+  "Tamil",
+  "Persian",
+  "Thai",
+  "Gujarati",
+  "Kannada",
+  "Malay",
+  "Dutch",
+  "Polish",
+  "Ukrainian",
+  "Romanian",
+  "Swahili",
+];
+
+const interestsList = [
+  "Travel",
+  "Food",
+  "Music",
+  "Movies",
+  "Gaming",
+  "Photography",
+  "Sports",
+  "Football",
+  "Cricket",
+  "Basketball",
+  "Tennis",
+  "Fitness",
+  "Gym",
+  "Running",
+  "Cycling",
+  "Hiking",
+  "Trekking",
+  "Dance",
+  "Art",
+  "Books",
+  "Coding",
+  "Technology",
+  "Startups",
+  "Business",
+  "Fashion",
+  "Cars",
+  "Nature",
+  "Cooking",
+  "Coffee",
+  "Nightlife",
+  "Events",
+  "Volunteering",
+];
+
+const lookingForList = [
+  "Make new friends",
+  "Find activity partners",
+  "Explore new places",
+  "Attend activities",
+  "Meet people with similar interests",
+  "Travel companions",
+  "Social networking",
+  "Professional networking",
+];
+
+const genderList = [
+  "Woman",
+  "Man",
+  "Non-binary",
+  "Genderqueer",
+  "Agender",
+  "Other",
+  "Prefer not to say",
+];
+
+const orientationList = [
+  "Straight / Heterosexual",
+  "Gay",
+  "Lesbian",
+  "Bisexual",
+  "Pansexual",
+  "Asexual",
+  "Queer",
+  "Questioning",
+  "Other",
+  "Prefer not to say",
+];
+
+export default function Profile() {
+  const router = useRouter();
+
+  const [form, setForm] = useState({
+    name: "",
+    gender: "",
+    sexualOrientation: "",
+    bio: "",
+    city: "",
+    country: "",
+    profession: "",
+    university: "",
+    company: "",
+  });
+
+  const [languages, setLanguages] = useState<string[]>([]);
+  const [interests, setInterests] = useState<string[]>([]);
+  const [lookingFor, setLookingFor] = useState<string[]>([]);
+
+  const [questions, setQuestions] = useState([
+    { question: "My ideal weekend is...", answer: "" },
+    {
+      question: "Something I can talk about for hours...",
+      answer: "",
+    },
+    {
+      question: "The perfect meetup for me is...",
+      answer: "",
+    },
+  ]);
+
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+
+  function handleChange(
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >
+  ) {
+    setForm({
+      ...form,
+      [e.target.name]: e.target.value,
+    });
+  }
+
+  function toggleItem(
+    item: string,
+    list: string[],
+    setList: React.Dispatch<React.SetStateAction<string[]>>
+  ) {
+    setList(
+      list.includes(item)
+        ? list.filter((value) => value !== item)
+        : [...list, item]
+    );
+  }
+
+  function updateQuestion(index: number, answer: string) {
+    setQuestions((previous) =>
+      previous.map((item, i) =>
+        i === index ? { ...item, answer } : item
+      )
+    );
+  }
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    const userId = localStorage.getItem("brulysUserId");
+
+    if (!userId) {
+      setMessage("User session missing. Please sign up again.");
+      return;
+    }
+
+    if (languages.length === 0) {
+      setMessage("Please select at least one language.");
+      return;
+    }
+
+    if (interests.length === 0) {
+      setMessage("Please select at least one interest.");
+      return;
+    }
+
+    if (lookingFor.length === 0) {
+      setMessage("Please select what you are looking for.");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+
+    try {
+      const res = await fetch("http://localhost:5000/api/profile", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          userId,
+          ...form,
+          languages,
+          interests,
+          lookingFor,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setMessage(data.message || "Profile creation failed.");
+        return;
+      }
+
+      setMessage("Profile created successfully!");
+
+      localStorage.removeItem("brulysUserId");
+
+      setTimeout(() => {
+        router.push("/");
+      }, 1000);
+    } catch {
+      setMessage("Unable to connect to server.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main style={{ maxWidth: "800px", margin: "40px auto", padding: "20px" }}>
+      <h1>Create Your BRULYS Profile</h1>
+
+      <p>Tell people a little about yourself.</p>
+
+      <form onSubmit={handleSubmit}>
+        <h2>Basic Information</h2>
+
+        <input
+          name="name"
+          placeholder="Name"
+          value={form.name}
+          onChange={handleChange}
+          required
+        />
+
+        <select
+          name="gender"
+          value={form.gender}
+          onChange={handleChange}
+          required
+        >
+          <option value="">Select gender</option>
+          {genderList.map((item) => (
+            <option key={item}>{item}</option>
+          ))}
+        </select>
+
+        <select
+          name="sexualOrientation"
+          value={form.sexualOrientation}
+          onChange={handleChange}
+        >
+          <option value="">Select sexual orientation</option>
+          {orientationList.map((item) => (
+            <option key={item}>{item}</option>
+          ))}
+        </select>
+
+        <textarea
+          name="bio"
+          placeholder="Tell people about yourself..."
+          value={form.bio}
+          onChange={handleChange}
+          required
+        />
+
+        <input
+          name="city"
+          placeholder="City / Area"
+          value={form.city}
+          onChange={handleChange}
+          required
+        />
+
+        <input
+          name="country"
+          placeholder="Country"
+          value={form.country}
+          onChange={handleChange}
+          required
+        />
+
+        <h2>Work & Education</h2>
+
+        <input
+          name="profession"
+          placeholder="Profession"
+          value={form.profession}
+          onChange={handleChange}
+        />
+
+        <input
+          name="university"
+          placeholder="University / College"
+          value={form.university}
+          onChange={handleChange}
+        />
+
+        <input
+          name="company"
+          placeholder="Company"
+          value={form.company}
+          onChange={handleChange}
+        />
+
+        <h2>Languages</h2>
+
+        <div>
+          {languagesList.map((item) => (
+            <button
+              type="button"
+              key={item}
+              onClick={() =>
+                toggleItem(item, languages, setLanguages)
+              }
+              style={{
+                margin: "4px",
+                padding: "8px",
+                background: languages.includes(item)
+                  ? "#000"
+                  : "#eee",
+                color: languages.includes(item)
+                  ? "#fff"
+                  : "#000",
+              }}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+
+        <h2>Interests</h2>
+
+        <div>
+          {interestsList.map((item) => (
+            <button
+              type="button"
+              key={item}
+              onClick={() =>
+                toggleItem(item, interests, setInterests)
+              }
+              style={{
+                margin: "4px",
+                padding: "8px",
+                background: interests.includes(item)
+                  ? "#000"
+                  : "#eee",
+                color: interests.includes(item)
+                  ? "#fff"
+                  : "#000",
+              }}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+
+        <h2>What are you here for?</h2>
+
+        <div>
+          {lookingForList.map((item) => (
+            <button
+              type="button"
+              key={item}
+              onClick={() =>
+                toggleItem(item, lookingFor, setLookingFor)
+              }
+              style={{
+                margin: "4px",
+                padding: "8px",
+                background: lookingFor.includes(item)
+                  ? "#000"
+                  : "#eee",
+                color: lookingFor.includes(item)
+                  ? "#fff"
+                  : "#000",
+              }}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+
+        <h2>Profile Questions</h2>
+
+        {questions.map((item, index) => (
+          <div key={item.question}>
+            <p>{item.question}</p>
+
+            <textarea
+              placeholder="Your answer..."
+              value={item.answer}
+              onChange={(e) =>
+                updateQuestion(index, e.target.value)
+              }
+            />
+          </div>
+        ))}
+
+        <br />
+
+        <button type="submit" disabled={loading}>
+          {loading ? "Saving Profile..." : "Create Profile"}
+        </button>
+
+        {message && <p>{message}</p>}
+      </form>
+    </main>
+  );
+}
