@@ -106,7 +106,6 @@ const orientationList = [
   "Other",
   "Prefer not to say",
 ];
- 
 
 export default function Profile() {
   const router = useRouter();
@@ -146,7 +145,7 @@ export default function Profile() {
   function handleChange(
     e: React.ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >
+    >,
   ) {
     setForm({
       ...form,
@@ -157,20 +156,18 @@ export default function Profile() {
   function toggleItem(
     item: string,
     list: string[],
-    setList: React.Dispatch<React.SetStateAction<string[]>>
+    setList: React.Dispatch<React.SetStateAction<string[]>>,
   ) {
     setList(
       list.includes(item)
         ? list.filter((value) => value !== item)
-        : [...list, item]
+        : [...list, item],
     );
   }
 
   function updateQuestion(index: number, answer: string) {
     setQuestions((previous) =>
-      previous.map((item, i) =>
-        i === index ? { ...item, answer } : item
-      )
+      previous.map((item, i) => (i === index ? { ...item, answer } : item)),
     );
   }
 
@@ -334,18 +331,12 @@ export default function Profile() {
             <button
               type="button"
               key={item}
-              onClick={() =>
-                toggleItem(item, languages, setLanguages)
-              }
+              onClick={() => toggleItem(item, languages, setLanguages)}
               style={{
                 margin: "4px",
                 padding: "8px",
-                background: languages.includes(item)
-                  ? "#000"
-                  : "#eee",
-                color: languages.includes(item)
-                  ? "#fff"
-                  : "#000",
+                background: languages.includes(item) ? "#000" : "#eee",
+                color: languages.includes(item) ? "#fff" : "#000",
               }}
             >
               {item}
@@ -360,18 +351,12 @@ export default function Profile() {
             <button
               type="button"
               key={item}
-              onClick={() =>
-                toggleItem(item, interests, setInterests)
-              }
+              onClick={() => toggleItem(item, interests, setInterests)}
               style={{
                 margin: "4px",
                 padding: "8px",
-                background: interests.includes(item)
-                  ? "#000"
-                  : "#eee",
-                color: interests.includes(item)
-                  ? "#fff"
-                  : "#000",
+                background: interests.includes(item) ? "#000" : "#eee",
+                color: interests.includes(item) ? "#fff" : "#000",
               }}
             >
               {item}
@@ -386,18 +371,12 @@ export default function Profile() {
             <button
               type="button"
               key={item}
-              onClick={() =>
-                toggleItem(item, lookingFor, setLookingFor)
-              }
+              onClick={() => toggleItem(item, lookingFor, setLookingFor)}
               style={{
                 margin: "4px",
                 padding: "8px",
-                background: lookingFor.includes(item)
-                  ? "#000"
-                  : "#eee",
-                color: lookingFor.includes(item)
-                  ? "#fff"
-                  : "#000",
+                background: lookingFor.includes(item) ? "#000" : "#eee",
+                color: lookingFor.includes(item) ? "#fff" : "#000",
               }}
             >
               {item}
@@ -414,9 +393,7 @@ export default function Profile() {
             <textarea
               placeholder="Your answer..."
               value={item.answer}
-              onChange={(e) =>
-                updateQuestion(index, e.target.value)
-              }
+              onChange={(e) => updateQuestion(index, e.target.value)}
             />
           </div>
         ))}
