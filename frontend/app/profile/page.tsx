@@ -245,6 +245,7 @@ export default function Profile() {
       <p>Tell people a little about yourself.</p>
 
       <form onSubmit={handleSubmit}>
+        <PhotoPicker onChange={setPhotos} />
         <h2>Basic Information</h2>
 
         <input
