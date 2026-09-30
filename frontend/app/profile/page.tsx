@@ -523,6 +523,52 @@ export default function Profile() {
         </button>
 
         {message && <p>{message}</p>}
+        <section
+          style={{
+            marginTop: "24px",
+            padding: "20px",
+            border: "1px solid #ddd",
+            borderRadius: "16px",
+          }}
+        >
+          <h2>📍 Nearby Activities</h2>
+
+          <p>
+            Enable your location to center the Explore map near you and discover
+            activities happening nearby.
+          </p>
+
+          <p>
+            Your exact coordinates are stored privately and are not displayed on
+            your public profile.
+          </p>
+
+          {!locationEnabled ? (
+            <button
+              type="button"
+              onClick={enableNearbyLocation}
+              disabled={locationLoading}
+            >
+              {locationLoading
+                ? "Getting Location..."
+                : "Enable Nearby Location"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={disableNearbyLocation}
+              disabled={locationLoading}
+            >
+              {locationLoading ? "Updating..." : "Disable Location"}
+            </button>
+          )}
+
+          {locationMessage && (
+            <p role="status" aria-live="polite">
+              {locationMessage}
+            </p>
+          )}
+        </section>
       </form>
     </main>
   );
