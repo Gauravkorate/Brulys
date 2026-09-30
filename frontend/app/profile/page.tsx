@@ -126,6 +126,10 @@ export default function Profile() {
   const [languages, setLanguages] = useState<string[]>([]);
   const [interests, setInterests] = useState<string[]>([]);
   const [lookingFor, setLookingFor] = useState<string[]>([]);
+
+  const [locationLoading, setLocationLoading] = useState(false);
+const [locationEnabled, setLocationEnabled] = useState(false);
+const [locationMessage, setLocationMessage] = useState("");
   
 
   const [questions, setQuestions] = useState([
