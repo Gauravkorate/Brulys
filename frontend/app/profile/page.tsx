@@ -126,6 +126,7 @@ export default function Profile() {
   const [languages, setLanguages] = useState<string[]>([]);
   const [interests, setInterests] = useState<string[]>([]);
   const [lookingFor, setLookingFor] = useState<string[]>([]);
+  
 
   const [questions, setQuestions] = useState([
     { question: "My ideal weekend is...", answer: "" },
