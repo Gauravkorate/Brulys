@@ -128,9 +128,8 @@ export default function Profile() {
   const [lookingFor, setLookingFor] = useState<string[]>([]);
 
   const [locationLoading, setLocationLoading] = useState(false);
-const [locationEnabled, setLocationEnabled] = useState(false);
-const [locationMessage, setLocationMessage] = useState("");
-  
+  const [locationEnabled, setLocationEnabled] = useState(false);
+  const [locationMessage, setLocationMessage] = useState("");
 
   const [questions, setQuestions] = useState([
     { question: "My ideal weekend is...", answer: "" },
@@ -238,6 +237,120 @@ const [locationMessage, setLocationMessage] = useState("");
       setMessage("Unable to connect to server.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  function enableNearbyLocation() {
+    const userId = localStorage.getItem("brulysUserId");
+
+    if (!userId) {
+      setLocationMessage("User session missing. Please sign up again.");
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      setLocationMessage("Location is not supported by this browser.");
+      return;
+    }
+
+    setLocationLoading(true);
+    setLocationMessage("Waiting for location permission...");
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          const res = await fetch(
+            "http://localhost:5000/api/profile/location",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                userId,
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude,
+                enabled: true,
+              }),
+            },
+          );
+
+          const data = await res.json();
+
+          if (!res.ok) {
+            throw new Error(data.message || "Unable to save location");
+          }
+
+          setLocationEnabled(true);
+          setLocationMessage(
+            "Nearby location enabled. You can turn it off at any time.",
+          );
+        } catch (error) {
+          setLocationMessage(
+            error instanceof Error ? error.message : "Unable to save location.",
+          );
+        } finally {
+          setLocationLoading(false);
+        }
+      },
+      (error) => {
+        setLocationLoading(false);
+
+        if (error.code === error.PERMISSION_DENIED) {
+          setLocationMessage(
+            "Location permission was denied. You can allow it in browser settings.",
+          );
+        } else if (error.code === error.TIMEOUT) {
+          setLocationMessage("Location request timed out. Please try again.");
+        } else {
+          setLocationMessage("Unable to detect your location.");
+        }
+      },
+      {
+        enableHighAccuracy: false,
+        timeout: 15000,
+        maximumAge: 300000,
+      },
+    );
+  }
+
+  async function disableNearbyLocation() {
+    const userId = localStorage.getItem("brulysUserId");
+
+    if (!userId) {
+      setLocationMessage("User session missing.");
+      return;
+    }
+
+    setLocationLoading(true);
+    setLocationMessage("");
+
+    try {
+      const res = await fetch("http://localhost:5000/api/profile/location", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          userId,
+          enabled: false,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Unable to disable location");
+      }
+
+      setLocationEnabled(false);
+      setLocationMessage("Nearby location disabled.");
+    } catch (error) {
+      setLocationMessage(
+        error instanceof Error ? error.message : "Unable to disable location.",
+      );
+    } finally {
+      setLocationLoading(false);
     }
   }
 
