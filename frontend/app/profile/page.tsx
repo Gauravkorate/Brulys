@@ -131,6 +131,16 @@ export default function Profile() {
   const [locationEnabled, setLocationEnabled] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
 
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+
+const [activityNotifications, setActivityNotifications] = useState(true);
+
+const [messageNotifications, setMessageNotifications] = useState(true);
+
+const [notificationLoading, setNotificationLoading] = useState(false);
+
+const [notificationMessage, setNotificationMessage] = useState("");
+
   const [questions, setQuestions] = useState([
     { question: "My ideal weekend is...", answer: "" },
     {
