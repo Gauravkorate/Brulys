@@ -397,7 +397,64 @@ const [notificationMessage, setNotificationMessage] = useState("");
   setNotificationsEnabled(enabled);
   setNotificationMessage(data.message);
 }
+async function enableNotifications() {
+  if (!("Notification" in window)) {
+    setNotificationMessage(
+      "Notifications are not supported by this browser."
+    );
+    return;
+  }
 
+  if (Notification.permission === "denied") {
+    setNotificationMessage(
+      "Notifications are blocked. Allow them in your browser site settings."
+    );
+    return;
+  }
+
+  setNotificationLoading(true);
+  setNotificationMessage("");
+
+  try {
+    const permission =
+      Notification.permission === "granted"
+        ? "granted"
+        : await Notification.requestPermission();
+
+    if (permission !== "granted") {
+      setNotificationMessage(
+        "Notification permission was not granted. You can enable it later in browser settings."
+      );
+      return;
+    }
+
+    await saveNotificationPreferences(true);
+  } catch (error) {
+    setNotificationMessage(
+      error instanceof Error
+        ? error.message
+        : "Unable to enable notifications."
+    );
+  } finally {
+    setNotificationLoading(false);
+  }
+}
+async function disableNotifications() {
+  setNotificationLoading(true);
+  setNotificationMessage("");
+
+  try {
+    await saveNotificationPreferences(false);
+  } catch (error) {
+    setNotificationMessage(
+      error instanceof Error
+        ? error.message
+        : "Unable to pause notifications."
+    );
+  } finally {
+    setNotificationLoading(false);
+  }
+}
 
   return (
     <main style={{ maxWidth: "800px", margin: "40px auto", padding: "20px" }}>
