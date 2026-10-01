@@ -5,5 +5,6 @@ import { nearbyActivitiesController } from "./nearby-activities.controller.js";
 const router = Router();
 
 router.post("/", createActivityController);
+router.get("/nearby", nearbyActivitiesController);
 
 export default router;
