@@ -133,13 +133,13 @@ export default function Profile() {
 
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
 
-const [activityNotifications, setActivityNotifications] = useState(true);
+  const [activityNotifications, setActivityNotifications] = useState(true);
 
-const [messageNotifications, setMessageNotifications] = useState(true);
+  const [messageNotifications, setMessageNotifications] = useState(true);
 
-const [notificationLoading, setNotificationLoading] = useState(false);
+  const [notificationLoading, setNotificationLoading] = useState(false);
 
-const [notificationMessage, setNotificationMessage] = useState("");
+  const [notificationMessage, setNotificationMessage] = useState("");
 
   const [questions, setQuestions] = useState([
     { question: "My ideal weekend is...", answer: "" },
@@ -364,15 +364,13 @@ const [notificationMessage, setNotificationMessage] = useState("");
     }
   }
   async function saveNotificationPreferences(enabled: boolean) {
-  const userId = localStorage.getItem("brulysUserId");
+    const userId = localStorage.getItem("brulysUserId");
 
-  if (!userId) {
-    throw new Error("User session missing. Please sign up again.");
-  }
+    if (!userId) {
+      throw new Error("User session missing. Please sign up again.");
+    }
 
-  const res = await fetch(
-    "http://localhost:5000/api/profile/notifications",
-    {
+    const res = await fetch("http://localhost:5000/api/profile/notifications", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -383,78 +381,77 @@ const [notificationMessage, setNotificationMessage] = useState("");
         activityNotifications,
         messageNotifications,
       }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(
+        data.message || "Unable to save notification preferences",
+      );
     }
-  );
 
-  const data = await res.json();
-
-  if (!res.ok) {
-    throw new Error(
-      data.message || "Unable to save notification preferences"
-    );
+    setNotificationsEnabled(enabled);
+    setNotificationMessage(data.message);
   }
-
-  setNotificationsEnabled(enabled);
-  setNotificationMessage(data.message);
-}
-async function enableNotifications() {
-  if (!("Notification" in window)) {
-    setNotificationMessage(
-      "Notifications are not supported by this browser."
-    );
-    return;
-  }
-
-  if (Notification.permission === "denied") {
-    setNotificationMessage(
-      "Notifications are blocked. Allow them in your browser site settings."
-    );
-    return;
-  }
-
-  setNotificationLoading(true);
-  setNotificationMessage("");
-
-  try {
-    const permission =
-      Notification.permission === "granted"
-        ? "granted"
-        : await Notification.requestPermission();
-
-    if (permission !== "granted") {
+  async function enableNotifications() {
+    if (!("Notification" in window)) {
       setNotificationMessage(
-        "Notification permission was not granted. You can enable it later in browser settings."
+        "Notifications are not supported by this browser.",
       );
       return;
     }
 
-    await saveNotificationPreferences(true);
-  } catch (error) {
-    setNotificationMessage(
-      error instanceof Error
-        ? error.message
-        : "Unable to enable notifications."
-    );
-  } finally {
-    setNotificationLoading(false);
-  }
-}
-async function disableNotifications() {
-  setNotificationLoading(true);
-  setNotificationMessage("");
+    if (Notification.permission === "denied") {
+      setNotificationMessage(
+        "Notifications are blocked. Allow them in your browser site settings.",
+      );
+      return;
+    }
 
-  try {
-    await saveNotificationPreferences(false);
-  } catch (error) {
-    setNotificationMessage(
-      error instanceof Error
-        ? error.message
-        : "Unable to pause notifications."
-    );
-  } finally {
-    setNotificationLoading(false);
+    setNotificationLoading(true);
+    setNotificationMessage("");
+
+    try {
+      const permission =
+        Notification.permission === "granted"
+          ? "granted"
+          : await Notification.requestPermission();
+
+      if (permission !== "granted") {
+        setNotificationMessage(
+          "Notification permission was not granted. You can enable it later in browser settings.",
+        );
+        return;
+      }
+
+      await saveNotificationPreferences(true);
+    } catch (error) {
+      setNotificationMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to enable notifications.",
+      );
+    } finally {
+      setNotificationLoading(false);
+    }
   }
-}
+  async function disableNotifications() {
+    setNotificationLoading(true);
+    setNotificationMessage("");
+
+    try {
+      await saveNotificationPreferences(false);
+    } catch (error) {
+      setNotificationMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to pause notifications.",
+      );
+    } finally {
+      setNotificationLoading(false);
+    }
+  }
 
   return (
     <main style={{ maxWidth: "800px", margin: "40px auto", padding: "20px" }}>
@@ -668,6 +665,85 @@ async function disableNotifications() {
           {locationMessage && (
             <p role="status" aria-live="polite">
               {locationMessage}
+            </p>
+          )}
+        </section>
+
+        <section
+          style={{
+            marginTop: "24px",
+            padding: "20px",
+            border: "1px solid #ddd",
+            borderRadius: "16px",
+          }}
+        >
+          <h2>🔔 BRULYS Notifications</h2>
+
+          <p>
+            Get updates about nearby activities, join requests, messages and
+            reminders.
+          </p>
+
+          <label style={{ display: "block", margin: "16px 0" }}>
+            <input
+              type="checkbox"
+              checked={activityNotifications}
+              onChange={(e) => setActivityNotifications(e.target.checked)}
+            />{" "}
+            Activity notifications
+          </label>
+
+          <label style={{ display: "block", margin: "16px 0" }}>
+            <input
+              type="checkbox"
+              checked={messageNotifications}
+              onChange={(e) => setMessageNotifications(e.target.checked)}
+            />{" "}
+            Message notifications
+          </label>
+
+          {!notificationsEnabled ? (
+            <button
+              type="button"
+              onClick={enableNotifications}
+              disabled={notificationLoading}
+            >
+              {notificationLoading ? "Enabling..." : "Enable Notifications"}
+            </button>
+          ) : (
+            <div>
+              <p role="status">✅ BRULYS notifications are enabled.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setNotificationLoading(true);
+                  saveNotificationPreferences(true)
+                    .catch((error) => {
+                      setNotificationMessage(
+                        error instanceof Error
+                          ? error.message
+                          : "Unable to save preferences.",
+                      );
+                    })
+                    .finally(() => setNotificationLoading(false));
+                }}
+                disabled={notificationLoading}
+              >
+                Save Preferences
+              </button>{" "}
+              <button
+                type="button"
+                onClick={disableNotifications}
+                disabled={notificationLoading}
+              >
+                {notificationLoading ? "Updating..." : "Pause Notifications"}
+              </button>
+            </div>
+          )}
+
+          {notificationMessage && (
+            <p role="status" aria-live="polite">
+              {notificationMessage}
             </p>
           )}
         </section>
