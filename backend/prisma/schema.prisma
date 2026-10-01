@@ -109,3 +109,48 @@ model NotificationPreference {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
+model Activity {
+  id             String   @id @default(cuid())
+  hostId         String
+  title          String
+  description    String
+  category       String
+  startsAt       DateTime
+  endsAt         DateTime?
+  capacity       Int      @default(10)
+
+  city           String
+  country        String
+  latitude       Float
+  longitude      Float
+  venueName      String?
+  venueAddress   String?
+
+  status         String   @default("OPEN")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  host           User                   @relation("ActivityHost", fields: [hostId], references: [id], onDelete: Cascade)
+  joinRequests   ActivityJoinRequest[]
+
+  @@index([hostId])
+  @@index([startsAt, status])
+  @@index([city, country])
+}
+
+model ActivityJoinRequest {
+  id          String   @id @default(cuid())
+  activityId  String
+  requesterId String
+  message     String?
+  status      String   @default("PENDING")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  activity    Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  requester   User     @relation("ActivityRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, requesterId])
+  @@index([requesterId, status])
+}
