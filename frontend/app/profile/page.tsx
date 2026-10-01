@@ -363,6 +363,41 @@ const [notificationMessage, setNotificationMessage] = useState("");
       setLocationLoading(false);
     }
   }
+  async function saveNotificationPreferences(enabled: boolean) {
+  const userId = localStorage.getItem("brulysUserId");
+
+  if (!userId) {
+    throw new Error("User session missing. Please sign up again.");
+  }
+
+  const res = await fetch(
+    "http://localhost:5000/api/profile/notifications",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        userId,
+        enabled,
+        activityNotifications,
+        messageNotifications,
+      }),
+    }
+  );
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw new Error(
+      data.message || "Unable to save notification preferences"
+    );
+  }
+
+  setNotificationsEnabled(enabled);
+  setNotificationMessage(data.message);
+}
+
 
   return (
     <main style={{ maxWidth: "800px", margin: "40px auto", padding: "20px" }}>
