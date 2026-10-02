@@ -13,4 +13,5 @@ app.use("/api/profile", profileRoutes);
 app.use("/api/profile", profilePhotoRoutes);
 app.use("/api/activities", activityRoutes);
 
+
 export default app;
