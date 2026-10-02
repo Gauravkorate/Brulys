@@ -47,7 +47,7 @@ export default function VerifyOtp() {
 
       setMessage("OTP verified successfully!");
 
-      localStorage.removeItem("brulysUserId");
+      
 
       setTimeout(() => {
         router.push("/profile");
