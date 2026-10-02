@@ -238,7 +238,7 @@ export default function Profile() {
 
       setMessage("Profile created successfully!");
 
-      localStorage.removeItem("brulysUserId");
+      
 
       setTimeout(() => {
         router.push("/");
