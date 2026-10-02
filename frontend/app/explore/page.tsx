@@ -3,24 +3,14 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
-import type {
-  Coordinates,
-  NearbyActivity,
-} from "./types";
+import type { Coordinates, NearbyActivity } from "./types";
 
 import type { ExploreMapProps } from "./ExploreMap";
 
-const ExploreMap = dynamic<ExploreMapProps>(
-  () => import("./ExploreMap"),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="map-loading">
-        Loading interactive map...
-      </div>
-    ),
-  }
-);
+const ExploreMap = dynamic<ExploreMapProps>(() => import("./ExploreMap"), {
+  ssr: false,
+  loading: () => <div className="map-loading">Loading interactive map...</div>,
+});
 
 const API = "http://localhost:5000";
 
@@ -42,11 +32,9 @@ const categories = [
 const radii = [5, 10, 25, 50, 100];
 
 export default function ExplorePage() {
-  const [location, setLocation] =
-    useState<Coordinates | null>(null);
+  const [location, setLocation] = useState<Coordinates | null>(null);
 
-  const [activities, setActivities] =
-    useState<NearbyActivity[]>([]);
+  const [activities, setActivities] = useState<NearbyActivity[]>([]);
 
   const [category, setCategory] = useState("All");
   const [radiusKm, setRadiusKm] = useState(25);
@@ -59,11 +47,17 @@ export default function ExplorePage() {
 
   const selectedActivity =
     activities.find((item) => item.id === selectedId) ?? null;
+  const [joiningId, setJoiningId] = useState<string | null>(null);
+  const [requestedIds, setRequestedIds] = useState<string[]>([]);
+  const [joinMessage, setJoinMessage] = useState<{
+    activityId: string;
+    text: string;
+  } | null>(null);
 
   async function fetchActivities(
     coords: Coordinates,
     selectedCategory: string,
-    radius: number
+    radius: number,
   ) {
     setLoading(true);
     setError("");
@@ -80,31 +74,25 @@ export default function ExplorePage() {
       }
 
       const response = await fetch(
-        `${API}/api/activities/nearby?${params.toString()}`
+        `${API}/api/activities/nearby?${params.toString()}`,
       );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to load nearby activities"
-        );
+        throw new Error(data.message || "Unable to load nearby activities");
       }
 
-      setActivities(
-        Array.isArray(data.activities) ? data.activities : []
-      );
+      setActivities(Array.isArray(data.activities) ? data.activities : []);
       setSelectedId(null);
       setNotice(
         data.activities?.length
           ? `${data.activities.length} nearby activities found`
-          : "No activities found in this area. Try a larger radius."
+          : "No activities found in this area. Try a larger radius.",
       );
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load activities"
+        err instanceof Error ? err.message : "Unable to load activities",
       );
     } finally {
       setLoading(false);
@@ -138,7 +126,7 @@ export default function ExplorePage() {
 
         if (geoError.code === geoError.PERMISSION_DENIED) {
           setError(
-            "Location access denied. Enable it in your browser settings."
+            "Location access denied. Enable it in your browser settings.",
           );
         } else if (geoError.code === geoError.TIMEOUT) {
           setError("Location timed out. Please try again.");
@@ -150,7 +138,7 @@ export default function ExplorePage() {
         enableHighAccuracy: false,
         timeout: 15000,
         maximumAge: 300000,
-      }
+      },
     );
   }
 
@@ -383,9 +371,7 @@ export default function ExplorePage() {
         <header className="explore-header">
           <div>
             <div className="brand">BRULYS</div>
-            <h1 className="section-heading">
-              Explore activities nearby
-            </h1>
+            <h1 className="section-heading">Explore activities nearby</h1>
             <p className="muted">
               Find people, discover experiences and make plans together.
             </p>
@@ -397,9 +383,7 @@ export default function ExplorePage() {
             onClick={useMyLocation}
             disabled={locating || loading}
           >
-            {locating
-              ? "Finding your location..."
-              : "📍 Use my location"}
+            {locating ? "Finding your location..." : "📍 Use my location"}
           </button>
         </header>
 
@@ -414,9 +398,7 @@ export default function ExplorePage() {
             }}
           >
             <div>
-              <div className="section-heading">
-                Browse by category
-              </div>
+              <div className="section-heading">Browse by category</div>
               <div className="muted" style={{ fontSize: 13 }}>
                 Select an activity type to filter the map and cards.
               </div>
@@ -443,9 +425,7 @@ export default function ExplorePage() {
               <button
                 key={item}
                 type="button"
-                className={`filter-button ${
-                  category === item ? "active" : ""
-                }`}
+                className={`filter-button ${category === item ? "active" : ""}`}
                 aria-pressed={category === item}
                 onClick={() => changeCategory(item)}
               >
@@ -469,12 +449,10 @@ export default function ExplorePage() {
 
         <div className="content-grid">
           <section className="panel">
-            <div className="section-heading">
-              Nearby activity map
-            </div>
+            <div className="section-heading">Nearby activity map</div>
             <p className="muted" style={{ fontSize: 13 }}>
-              Select a pin to see its activity. Map pins show
-              approximate locations.
+              Select a pin to see its activity. Map pins show approximate
+              locations.
             </p>
 
             <ExploreMap
@@ -487,16 +465,14 @@ export default function ExplorePage() {
 
             {!location && (
               <p className="muted" style={{ fontSize: 13 }}>
-                Enable location to center the map and load activities
-                around you.
+                Enable location to center the map and load activities around
+                you.
               </p>
             )}
           </section>
 
           <section className="panel">
-            <div className="section-heading">
-              Activities near you
-            </div>
+            <div className="section-heading">Activities near you</div>
 
             <p className="muted" style={{ fontSize: 13 }}>
               {loading
@@ -524,13 +500,9 @@ export default function ExplorePage() {
                   }`}
                   onClick={() => setSelectedId(activity.id)}
                 >
-                  <span className="category-label">
-                    {activity.category}
-                  </span>
+                  <span className="category-label">{activity.category}</span>
 
-                  <div className="activity-title">
-                    {activity.title}
-                  </div>
+                  <div className="activity-title">{activity.title}</div>
 
                   <div className="activity-info">
                     <div>
@@ -538,16 +510,13 @@ export default function ExplorePage() {
                     </div>
                     <div>
                       🕒{" "}
-                      {new Date(activity.startsAt).toLocaleString(
-                        undefined,
-                        {
-                          weekday: "short",
-                          month: "short",
-                          day: "numeric",
-                          hour: "numeric",
-                          minute: "2-digit",
-                        }
-                      )}
+                      {new Date(activity.startsAt).toLocaleString(undefined, {
+                        weekday: "short",
+                        month: "short",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
                     </div>
                     <div>👤 Hosted by {activity.hostName}</div>
                     <div>📏 {activity.distanceKm} km away</div>
