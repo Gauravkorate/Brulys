@@ -133,6 +133,8 @@ useEffect(() => {
       if (!response.ok) {
         throw new Error(data.message || "Unable to update request");
       }
+      const updatedActivities = await fetchDashboard(hostId);
+setActivities(updatedActivities);
 
       await loadDashboard(hostId);
     } catch (error) {
