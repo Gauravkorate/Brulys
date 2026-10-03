@@ -73,15 +73,28 @@ export default function HostDashboard() {
     : [];
 }
 
-  useEffect(() => {
-    const hostId = localStorage.getItem("brulysUserId");
+useEffect(() => {
+  const hostId = localStorage.getItem("brulysUserId");
 
-    if (!hostId) {
-      return;
-    }
+  if (!hostId) {
+    return;
+  }
 
-    void loadDashboard(hostId);
-  }, []);
+  void fetchDashboard(hostId)
+    .then((data) => {
+      setActivities(data);
+    })
+    .catch((error) => {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to load dashboard"
+      );
+    })
+    .finally(() => {
+      setLoading(false);
+    });
+}, []);
 
   async function reviewRequest(
     activityId: string,
