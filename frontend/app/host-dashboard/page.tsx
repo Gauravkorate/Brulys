@@ -86,10 +86,7 @@ useEffect(() => {
     setLoading(false);
   }
 }, []);
-const hasHostId = Boolean(
-  typeof window !== "undefined" &&
-    localStorage.getItem("brulysUserId")
-);
+
 
   async function reviewRequest(
     activityId: string,
