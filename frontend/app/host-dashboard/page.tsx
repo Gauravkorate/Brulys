@@ -54,47 +54,41 @@ export default function HostDashboard() {
   const [updatingRequest, setUpdatingRequest] = useState<string | null>(null);
 
   async function fetchDashboard(hostId: string): Promise<Activity[]> {
-  const response = await fetch(
-    `${API}/api/activities/host-dashboard?hostId=${encodeURIComponent(
-      hostId
-    )}`
-  );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      data.message || "Unable to load dashboard"
+    const response = await fetch(
+      `${API}/api/activities/host-dashboard?hostId=${encodeURIComponent(
+        hostId,
+      )}`,
     );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to load dashboard");
+    }
+
+    return Array.isArray(data.activities) ? data.activities : [];
   }
 
-  return Array.isArray(data.activities)
-    ? data.activities
-    : [];
-}
+  useEffect(() => {
+    const hostId = localStorage.getItem("brulysUserId");
 
-useEffect(() => {
-  const hostId = localStorage.getItem("brulysUserId");
+    if (!hostId) {
+      return;
+    }
 
-  if (!hostId) {
-    return;
-  }
-
-  void fetchDashboard(hostId)
-    .then((data) => {
-      setActivities(data);
-    })
-    .catch((error) => {
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to load dashboard"
-      );
-    })
-    .finally(() => {
-      setLoading(false);
-    });
-}, []);
+    void fetchDashboard(hostId)
+      .then((data) => {
+        setActivities(data);
+      })
+      .catch((error) => {
+        setMessage(
+          error instanceof Error ? error.message : "Unable to load dashboard",
+        );
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
 
   async function reviewRequest(
     activityId: string,
@@ -134,9 +128,7 @@ useEffect(() => {
         throw new Error(data.message || "Unable to update request");
       }
       const updatedActivities = await fetchDashboard(hostId);
-setActivities(updatedActivities);
-
-      
+      setActivities(updatedActivities);
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Unable to update request",
@@ -274,6 +266,7 @@ setActivities(updatedActivities);
                           }}
                         >
                           {profile?.photos[0]?.url && (
+                            // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={`${API}${profile.photos[0].url}`}
                               alt={profile.name}
