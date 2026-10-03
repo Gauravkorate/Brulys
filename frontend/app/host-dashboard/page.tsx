@@ -289,7 +289,7 @@ export default function HostDashboard() {
 
                             {request.message && (
                               <p style={{ margin: "8px 0" }}>
-                                "{request.message}"
+                                &quot;{request.message}&quot;
                               </p>
                             )}
 
