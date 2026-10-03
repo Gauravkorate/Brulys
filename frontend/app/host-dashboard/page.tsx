@@ -125,7 +125,7 @@ export default function HostDashboard() {
         throw new Error(data.message || "Unable to update request");
       }
 
-      await loadDashboard();
+      await loadDashboard(hostId);
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Unable to update request",
