@@ -78,8 +78,16 @@ export default function HostDashboard() {
 }
 
   useEffect(() => {
-    void loadDashboard();
-  }, []);
+  const hostId = localStorage.getItem("brulysUserId");
+
+  if (!hostId) {
+    setLoading(false);
+    setMessage("Please sign in first.");
+    return;
+  }
+
+  void loadDashboard(hostId);
+}, []);
 
   async function reviewRequest(
     activityId: string,
