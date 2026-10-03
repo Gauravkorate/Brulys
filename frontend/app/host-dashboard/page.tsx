@@ -53,29 +53,25 @@ export default function HostDashboard() {
   );
   const [updatingRequest, setUpdatingRequest] = useState<string | null>(null);
 
-  async function loadDashboard(hostId: string) {
-    try {
-      const response = await fetch(
-        `${API}/api/activities/host-dashboard?hostId=${encodeURIComponent(
-          hostId,
-        )}`,
-      );
+  async function fetchDashboard(hostId: string): Promise<Activity[]> {
+  const response = await fetch(
+    `${API}/api/activities/host-dashboard?hostId=${encodeURIComponent(
+      hostId
+    )}`
+  );
 
-      const data = await response.json();
+  const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.message || "Unable to load dashboard");
-      }
-
-      setActivities(Array.isArray(data.activities) ? data.activities : []);
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Unable to load dashboard",
-      );
-    } finally {
-      setLoading(false);
-    }
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Unable to load dashboard"
+    );
   }
+
+  return Array.isArray(data.activities)
+    ? data.activities
+    : [];
+}
 
   useEffect(() => {
     const hostId = localStorage.getItem("brulysUserId");
