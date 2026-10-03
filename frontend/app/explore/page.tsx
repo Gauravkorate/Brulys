@@ -54,6 +54,64 @@ export default function ExplorePage() {
     text: string;
   } | null>(null);
 
+  async function handleJoin(activityId: string) {
+    const requesterId = localStorage.getItem("brulysUserId");
+
+    if (!requesterId) {
+      setJoinMessage({
+        activityId,
+        text: "Please sign in before requesting to join.",
+      });
+      return;
+    }
+
+    if (requestedIds.includes(activityId)) {
+      return;
+    }
+
+    setJoiningId(activityId);
+    setJoinMessage(null);
+
+    try {
+      const response = await fetch(
+        `${API}/api/activities/${encodeURIComponent(activityId)}/join`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            requesterId,
+            message: "",
+          }),
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to request to join.");
+      }
+
+      setRequestedIds((previous) => [...previous, activityId]);
+
+      setJoinMessage({
+        activityId,
+        text: "Your join request has been sent!",
+      });
+    } catch (error) {
+      setJoinMessage({
+        activityId,
+        text:
+          error instanceof Error
+            ? error.message
+            : "Unable to send your request.",
+      });
+    } finally {
+      setJoiningId(null);
+    }
+  }
+
   async function fetchActivities(
     coords: Coordinates,
     selectedCategory: string,
