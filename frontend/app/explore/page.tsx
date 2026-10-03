@@ -550,48 +550,76 @@ export default function ExplorePage() {
               )}
 
               {activities.map((activity) => (
-                <button
-                  type="button"
-                  key={activity.id}
-                  className={`activity-card ${
-                    selectedId === activity.id ? "selected" : ""
-                  }`}
-                  onClick={() => setSelectedId(activity.id)}
-                >
-                  <span className="category-label">{activity.category}</span>
+                <div key={activity.id} style={{ display: "grid", gap: 8 }}>
+                  <button
+                    type="button"
+                    className={`activity-card ${
+                      selectedId === activity.id ? "selected" : ""
+                    }`}
+                    onClick={() => setSelectedId(activity.id)}
+                  >
+                    <span className="category-label">{activity.category}</span>
 
-                  <div className="activity-title">{activity.title}</div>
+                    <div className="activity-title">{activity.title}</div>
 
-                  <div className="activity-info">
-                    <div>
-                      📍 {activity.city}, {activity.country}
+                    <div className="activity-info">
+                      <div>
+                        📍 {activity.city}, {activity.country}
+                      </div>
+
+                      <div>
+                        🕒 {new Date(activity.startsAt).toLocaleString()}
+                      </div>
+
+                      <div>👤 Hosted by {activity.hostName}</div>
+                      <div>📏 {activity.distanceKm} km away</div>
+                      <div>👥 Capacity: {activity.capacity}</div>
                     </div>
-                    <div>
-                      🕒{" "}
-                      {new Date(activity.startsAt).toLocaleString(undefined, {
-                        weekday: "short",
-                        month: "short",
-                        day: "numeric",
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}
-                    </div>
-                    <div>👤 Hosted by {activity.hostName}</div>
-                    <div>📏 {activity.distanceKm} km away</div>
-                    <div>👥 Group capacity: {activity.capacity}</div>
-                  </div>
 
-                  <div
+                    <div
+                      style={{
+                        marginTop: 12,
+                        color: "#0f766e",
+                        fontSize: 13,
+                        fontWeight: 750,
+                      }}
+                    >
+                      Show on map →
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleJoin(activity.id)}
+                    disabled={
+                      joiningId === activity.id ||
+                      requestedIds.includes(activity.id)
+                    }
                     style={{
-                      marginTop: 12,
-                      color: "#0f766e",
-                      fontSize: 13,
-                      fontWeight: 750,
+                      border: 0,
+                      borderRadius: 12,
+                      padding: "12px 16px",
+                      background: requestedIds.includes(activity.id)
+                        ? "#647067"
+                        : "#0f766e",
+                      color: "white",
+                      fontWeight: 700,
+                      cursor: "pointer",
                     }}
                   >
-                    Show on map →
-                  </div>
-                </button>
+                    {joiningId === activity.id
+                      ? "Sending Request..."
+                      : requestedIds.includes(activity.id)
+                        ? "Request Sent ✓"
+                        : "Request to Join"}
+                  </button>
+
+                  {joinMessage?.activityId === activity.id && (
+                    <p role="status" aria-live="polite">
+                      {joinMessage.text}
+                    </p>
+                  )}
+                </div>
               ))}
             </div>
           </section>
