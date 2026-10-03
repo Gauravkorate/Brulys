@@ -8,6 +8,7 @@ const router = Router();
 
 router.post("/", createActivityController);
 router.get("/nearby", nearbyActivitiesController);
+router.get("/host-dashboard", getHostDashboardController);
 router.post("/:activityId/join", joinActivityController);
 
 router.get("/:activityId/requests", getActivityRequestsController);
@@ -17,5 +18,6 @@ router.post("/:activityId/join", joinActivityController);
 router.get("/:activityId/requests", getActivityRequestsController);
 
 router.patch("/:activityId/requests/:requestId", reviewActivityRequestController);
+
 
 export default router;
