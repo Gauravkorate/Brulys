@@ -41,57 +41,56 @@ type Activity = {
 
 export default function HostDashboard() {
   const [activities, setActivities] = useState<Activity[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState("");
-  const [updatingRequest, setUpdatingRequest] = useState<string | null>(
-    null
+  const [loading, setLoading] = useState(
+    typeof window !== "undefined" &&
+      Boolean(localStorage.getItem("brulysUserId")),
   );
 
+  const [message, setMessage] = useState(
+    typeof window !== "undefined" && !localStorage.getItem("brulysUserId")
+      ? "Please sign in first."
+      : "",
+  );
+  const [updatingRequest, setUpdatingRequest] = useState<string | null>(null);
+
   async function loadDashboard(hostId: string) {
-  try {
-    const response = await fetch(
-      `${API}/api/activities/host-dashboard?hostId=${encodeURIComponent(
-        hostId
-      )}`
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        data.message || "Unable to load dashboard"
+    try {
+      const response = await fetch(
+        `${API}/api/activities/host-dashboard?hostId=${encodeURIComponent(
+          hostId,
+        )}`,
       );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to load dashboard");
+      }
+
+      setActivities(Array.isArray(data.activities) ? data.activities : []);
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Unable to load dashboard",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    const hostId = localStorage.getItem("brulysUserId");
+
+    if (!hostId) {
+      return;
     }
 
-    setActivities(
-      Array.isArray(data.activities) ? data.activities : []
-    );
-  } catch (error) {
-    setMessage(
-      error instanceof Error
-        ? error.message
-        : "Unable to load dashboard"
-    );
-  } finally {
-    setLoading(false);
-  }
-}
-
-useEffect(() => {
-  const hostId = localStorage.getItem("brulysUserId");
-
-  if (!hostId) {
-    return;
-  }
-
-  void loadDashboard(hostId);
-}, []);
-
+    void loadDashboard(hostId);
+  }, []);
 
   async function reviewRequest(
     activityId: string,
     requestId: string,
-    status: "ACCEPTED" | "DECLINED"
+    status: "ACCEPTED" | "DECLINED",
   ) {
     const hostId = localStorage.getItem("brulysUserId");
 
@@ -106,7 +105,7 @@ useEffect(() => {
     try {
       const response = await fetch(
         `${API}/api/activities/${encodeURIComponent(
-          activityId
+          activityId,
         )}/requests/${encodeURIComponent(requestId)}`,
         {
           method: "PATCH",
@@ -117,23 +116,19 @@ useEffect(() => {
             hostId,
             status,
           }),
-        }
+        },
       );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to update request"
-        );
+        throw new Error(data.message || "Unable to update request");
       }
 
       await loadDashboard();
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to update request"
+        error instanceof Error ? error.message : "Unable to update request",
       );
     } finally {
       setUpdatingRequest(null);
@@ -159,10 +154,7 @@ useEffect(() => {
     >
       <h1>Host Dashboard</h1>
 
-      <p>
-        Manage your activities and review people who want to
-        join.
-      </p>
+      <p>Manage your activities and review people who want to join.</p>
 
       {message && (
         <p
@@ -198,15 +190,13 @@ useEffect(() => {
           }}
         >
           {activities.map((activity) => {
-            const pendingRequests =
-              activity.joinRequests.filter(
-                (request) => request.status === "PENDING"
-              );
+            const pendingRequests = activity.joinRequests.filter(
+              (request) => request.status === "PENDING",
+            );
 
-            const acceptedRequests =
-              activity.joinRequests.filter(
-                (request) => request.status === "ACCEPTED"
-              );
+            const acceptedRequests = activity.joinRequests.filter(
+              (request) => request.status === "ACCEPTED",
+            );
 
             return (
               <section
@@ -230,15 +220,10 @@ useEffect(() => {
                     <h2>{activity.title}</h2>
 
                     <p>
-                      {activity.category} · {activity.city},{" "}
-                      {activity.country}
+                      {activity.category} · {activity.city}, {activity.country}
                     </p>
 
-                    <p>
-                      {new Date(
-                        activity.startsAt
-                      ).toLocaleString()}
-                    </p>
+                    <p>{new Date(activity.startsAt).toLocaleString()}</p>
 
                     <p>
                       Participants: {acceptedRequests.length} /{" "}
@@ -251,9 +236,7 @@ useEffect(() => {
 
                 <hr />
 
-                <h3>
-                  Join Requests ({pendingRequests.length} pending)
-                </h3>
+                <h3>Join Requests ({pendingRequests.length} pending)</h3>
 
                 {activity.joinRequests.length === 0 ? (
                   <p>No requests yet.</p>
@@ -265,8 +248,7 @@ useEffect(() => {
                     }}
                   >
                     {activity.joinRequests.map((request) => {
-                      const profile =
-                        request.requester.profile;
+                      const profile = request.requester.profile;
 
                       return (
                         <article
@@ -294,14 +276,11 @@ useEffect(() => {
                           )}
 
                           <div style={{ flex: 1 }}>
-                            <strong>
-                              {profile?.name ?? "BRULYS user"}
-                            </strong>
+                            <strong>{profile?.name ?? "BRULYS user"}</strong>
 
                             {profile && (
                               <p style={{ margin: "5px 0" }}>
-                                {profile.city},{" "}
-                                {profile.country}
+                                {profile.city}, {profile.country}
                                 {profile.profession
                                   ? ` · ${profile.profession}`
                                   : ""}
@@ -314,9 +293,7 @@ useEffect(() => {
                               </p>
                             )}
 
-                            <small>
-                              Status: {request.status}
-                            </small>
+                            <small>Status: {request.status}</small>
                           </div>
 
                           {request.status === "PENDING" && (
@@ -333,12 +310,10 @@ useEffect(() => {
                                   void reviewRequest(
                                     activity.id,
                                     request.id,
-                                    "ACCEPTED"
+                                    "ACCEPTED",
                                   )
                                 }
-                                disabled={
-                                  updatingRequest === request.id
-                                }
+                                disabled={updatingRequest === request.id}
                               >
                                 {updatingRequest === request.id
                                   ? "Updating..."
@@ -351,12 +326,10 @@ useEffect(() => {
                                   void reviewRequest(
                                     activity.id,
                                     request.id,
-                                    "DECLINED"
+                                    "DECLINED",
                                   )
                                 }
-                                disabled={
-                                  updatingRequest === request.id
-                                }
+                                disabled={updatingRequest === request.id}
                               >
                                 Decline
                               </button>
