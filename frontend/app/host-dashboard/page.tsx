@@ -1,0 +1,378 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+const API = "http://localhost:5000";
+
+type RequestItem = {
+  id: string;
+  message: string | null;
+  status: string;
+  createdAt: string;
+  requester: {
+    id: string;
+    profile: {
+      name: string;
+      gender: string;
+      city: string;
+      country: string;
+      profession: string | null;
+      photos: {
+        url: string;
+      }[];
+    } | null;
+  };
+};
+
+type Activity = {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  startsAt: string;
+  endsAt: string | null;
+  capacity: number;
+  city: string;
+  country: string;
+  venueName: string | null;
+  status: string;
+  joinRequests: RequestItem[];
+};
+
+export default function HostDashboard() {
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
+  const [updatingRequest, setUpdatingRequest] = useState<string | null>(
+    null
+  );
+
+  async function loadDashboard() {
+    const hostId = localStorage.getItem("brulysUserId");
+
+    if (!hostId) {
+      setMessage("Please sign in first.");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `${API}/api/activities/host-dashboard?hostId=${encodeURIComponent(
+          hostId
+        )}`
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Unable to load dashboard"
+        );
+      }
+
+      setActivities(
+        Array.isArray(data.activities) ? data.activities : []
+      );
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to load dashboard"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadDashboard();
+  }, []);
+
+  async function reviewRequest(
+    activityId: string,
+    requestId: string,
+    status: "ACCEPTED" | "DECLINED"
+  ) {
+    const hostId = localStorage.getItem("brulysUserId");
+
+    if (!hostId) {
+      setMessage("Please sign in first.");
+      return;
+    }
+
+    setUpdatingRequest(requestId);
+    setMessage("");
+
+    try {
+      const response = await fetch(
+        `${API}/api/activities/${encodeURIComponent(
+          activityId
+        )}/requests/${encodeURIComponent(requestId)}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            hostId,
+            status,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Unable to update request"
+        );
+      }
+
+      await loadDashboard();
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to update request"
+      );
+    } finally {
+      setUpdatingRequest(null);
+    }
+  }
+
+  if (loading) {
+    return (
+      <main style={{ padding: 30 }}>
+        <h1>Host Dashboard</h1>
+        <p>Loading your activities...</p>
+      </main>
+    );
+  }
+
+  return (
+    <main
+      style={{
+        maxWidth: "1000px",
+        margin: "0 auto",
+        padding: "30px 20px 60px",
+      }}
+    >
+      <h1>Host Dashboard</h1>
+
+      <p>
+        Manage your activities and review people who want to
+        join.
+      </p>
+
+      {message && (
+        <p
+          style={{
+            padding: 12,
+            borderRadius: 10,
+            background: "#fff1f1",
+          }}
+        >
+          {message}
+        </p>
+      )}
+
+      {activities.length === 0 ? (
+        <div
+          style={{
+            marginTop: 20,
+            padding: 30,
+            borderRadius: 16,
+            background: "#f5f7f5",
+            textAlign: "center",
+          }}
+        >
+          <h2>No activities yet</h2>
+          <p>Create an activity to start hosting people.</p>
+        </div>
+      ) : (
+        <div
+          style={{
+            display: "grid",
+            gap: 24,
+            marginTop: 24,
+          }}
+        >
+          {activities.map((activity) => {
+            const pendingRequests =
+              activity.joinRequests.filter(
+                (request) => request.status === "PENDING"
+              );
+
+            const acceptedRequests =
+              activity.joinRequests.filter(
+                (request) => request.status === "ACCEPTED"
+              );
+
+            return (
+              <section
+                key={activity.id}
+                style={{
+                  border: "1px solid #ddd",
+                  borderRadius: 18,
+                  padding: 20,
+                  background: "white",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 16,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <div>
+                    <h2>{activity.title}</h2>
+
+                    <p>
+                      {activity.category} · {activity.city},{" "}
+                      {activity.country}
+                    </p>
+
+                    <p>
+                      {new Date(
+                        activity.startsAt
+                      ).toLocaleString()}
+                    </p>
+
+                    <p>
+                      Participants: {acceptedRequests.length} /{" "}
+                      {activity.capacity - 1}
+                    </p>
+                  </div>
+
+                  <strong>{activity.status}</strong>
+                </div>
+
+                <hr />
+
+                <h3>
+                  Join Requests ({pendingRequests.length} pending)
+                </h3>
+
+                {activity.joinRequests.length === 0 ? (
+                  <p>No requests yet.</p>
+                ) : (
+                  <div
+                    style={{
+                      display: "grid",
+                      gap: 14,
+                    }}
+                  >
+                    {activity.joinRequests.map((request) => {
+                      const profile =
+                        request.requester.profile;
+
+                      return (
+                        <article
+                          key={request.id}
+                          style={{
+                            display: "flex",
+                            gap: 14,
+                            padding: 14,
+                            border: "1px solid #e5e7eb",
+                            borderRadius: 14,
+                            flexWrap: "wrap",
+                          }}
+                        >
+                          {profile?.photos[0]?.url && (
+                            <img
+                              src={`${API}${profile.photos[0].url}`}
+                              alt={profile.name}
+                              width={72}
+                              height={72}
+                              style={{
+                                objectFit: "cover",
+                                borderRadius: 12,
+                              }}
+                            />
+                          )}
+
+                          <div style={{ flex: 1 }}>
+                            <strong>
+                              {profile?.name ?? "BRULYS user"}
+                            </strong>
+
+                            {profile && (
+                              <p style={{ margin: "5px 0" }}>
+                                {profile.city},{" "}
+                                {profile.country}
+                                {profile.profession
+                                  ? ` · ${profile.profession}`
+                                  : ""}
+                              </p>
+                            )}
+
+                            {request.message && (
+                              <p style={{ margin: "8px 0" }}>
+                                "{request.message}"
+                              </p>
+                            )}
+
+                            <small>
+                              Status: {request.status}
+                            </small>
+                          </div>
+
+                          {request.status === "PENDING" && (
+                            <div
+                              style={{
+                                display: "flex",
+                                gap: 8,
+                                alignItems: "center",
+                              }}
+                            >
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void reviewRequest(
+                                    activity.id,
+                                    request.id,
+                                    "ACCEPTED"
+                                  )
+                                }
+                                disabled={
+                                  updatingRequest === request.id
+                                }
+                              >
+                                {updatingRequest === request.id
+                                  ? "Updating..."
+                                  : "Accept"}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void reviewRequest(
+                                    activity.id,
+                                    request.id,
+                                    "DECLINED"
+                                  )
+                                }
+                                disabled={
+                                  updatingRequest === request.id
+                                }
+                              >
+                                Decline
+                              </button>
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </main>
+  );
+}
