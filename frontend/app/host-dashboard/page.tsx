@@ -47,43 +47,35 @@ export default function HostDashboard() {
     null
   );
 
-  async function loadDashboard() {
-    const hostId = localStorage.getItem("brulysUserId");
+  async function loadDashboard(hostId: string) {
+  try {
+    const response = await fetch(
+      `${API}/api/activities/host-dashboard?hostId=${encodeURIComponent(
+        hostId
+      )}`
+    );
 
-    if (!hostId) {
-      setMessage("Please sign in first.");
-      setLoading(false);
-      return;
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Unable to load dashboard"
+      );
     }
 
-    try {
-      const response = await fetch(
-        `${API}/api/activities/host-dashboard?hostId=${encodeURIComponent(
-          hostId
-        )}`
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to load dashboard"
-        );
-      }
-
-      setActivities(
-        Array.isArray(data.activities) ? data.activities : []
-      );
-    } catch (error) {
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to load dashboard"
-      );
-    } finally {
-      setLoading(false);
-    }
+    setActivities(
+      Array.isArray(data.activities) ? data.activities : []
+    );
+  } catch (error) {
+    setMessage(
+      error instanceof Error
+        ? error.message
+        : "Unable to load dashboard"
+    );
+  } finally {
+    setLoading(false);
   }
+}
 
   useEffect(() => {
     void loadDashboard();
