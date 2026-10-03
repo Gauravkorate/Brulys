@@ -77,17 +77,19 @@ export default function HostDashboard() {
   }
 }
 
-  useEffect(() => {
+useEffect(() => {
   const hostId = localStorage.getItem("brulysUserId");
 
-  if (!hostId) {
+  if (hostId) {
+    void loadDashboard(hostId);
+  } else {
     setLoading(false);
-    setMessage("Please sign in first.");
-    return;
   }
-
-  void loadDashboard(hostId);
 }, []);
+const hasHostId = Boolean(
+  typeof window !== "undefined" &&
+    localStorage.getItem("brulysUserId")
+);
 
   async function reviewRequest(
     activityId: string,
