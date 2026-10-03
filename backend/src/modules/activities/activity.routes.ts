@@ -2,6 +2,7 @@ import { Router } from "express";
 import { createActivityController } from "./activity.controller.js";
 import { nearbyActivitiesController } from "./nearby-activities.controller.js";
 import { getActivityRequestsController, joinActivityController, reviewActivityRequestController} from "./activity-join.controller.js";
+import { getHostDashboardController } from "./host-dashboard.controller.js";
 
 const router = Router();
 
