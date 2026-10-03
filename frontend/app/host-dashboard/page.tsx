@@ -136,7 +136,7 @@ useEffect(() => {
       const updatedActivities = await fetchDashboard(hostId);
 setActivities(updatedActivities);
 
-      await loadDashboard(hostId);
+      
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Unable to update request",
