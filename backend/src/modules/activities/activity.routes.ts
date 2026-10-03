@@ -3,11 +3,13 @@ import { createActivityController } from "./activity.controller.js";
 import { nearbyActivitiesController } from "./nearby-activities.controller.js";
 import { getActivityRequestsController, joinActivityController, reviewActivityRequestController} from "./activity-join.controller.js";
 import { getHostDashboardController } from "./host-dashboard.controller.js";
+import { getActivityDetailsController } from "./activity-detail.controller.js";
 
 const router = Router();
 
 router.post("/", createActivityController);
 router.get("/nearby", nearbyActivitiesController);
+router.get("/:activityId", getActivityDetailsController);
 router.get("/host-dashboard", getHostDashboardController);
 router.post("/:activityId/join", joinActivityController);
 
