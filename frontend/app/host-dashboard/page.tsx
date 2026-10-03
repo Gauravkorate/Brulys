@@ -80,11 +80,11 @@ export default function HostDashboard() {
 useEffect(() => {
   const hostId = localStorage.getItem("brulysUserId");
 
-  if (hostId) {
-    void loadDashboard(hostId);
-  } else {
-    setLoading(false);
+  if (!hostId) {
+    return;
   }
+
+  void loadDashboard(hostId);
 }, []);
 
 
