@@ -41,6 +41,26 @@ type Activity = {
     } | null;
   };
 };
+async function fetchActivity(
+  activityId: string,
+  userId?: string,
+): Promise<Activity> {
+  const query = userId ? `?userId=${encodeURIComponent(userId)}` : "";
+
+  const response = await fetch(
+    `http://localhost:5000/api/activities/${encodeURIComponent(
+      activityId,
+    )}${query}`,
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Unable to load activity");
+  }
+
+  return data.activity;
+}
 
 export default function ActivityDetailsPage() {
   const params = useParams();
@@ -58,33 +78,24 @@ export default function ActivityDetailsPage() {
 
     async function loadActivity() {
       try {
-        const userId =
-          localStorage.getItem("brulysUserId");
+        const userId = localStorage.getItem("brulysUserId");
 
-        const query = userId
-          ? `?userId=${encodeURIComponent(userId)}`
-          : "";
+        const query = userId ? `?userId=${encodeURIComponent(userId)}` : "";
 
         const response = await fetch(
-          `${API}/api/activities/${encodeURIComponent(
-            activityId
-          )}${query}`
+          `${API}/api/activities/${encodeURIComponent(activityId)}${query}`,
         );
 
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(
-            data.message || "Unable to load activity"
-          );
+          throw new Error(data.message || "Unable to load activity");
         }
 
         setActivity(data.activity);
       } catch (error) {
         setMessage(
-          error instanceof Error
-            ? error.message
-            : "Unable to load activity"
+          error instanceof Error ? error.message : "Unable to load activity",
         );
       } finally {
         setLoading(false);
@@ -99,8 +110,7 @@ export default function ActivityDetailsPage() {
       return;
     }
 
-    const requesterId =
-      localStorage.getItem("brulysUserId");
+    const requesterId = localStorage.getItem("brulysUserId");
 
     if (!requesterId) {
       setMessage("Please sign in before joining.");
@@ -112,9 +122,7 @@ export default function ActivityDetailsPage() {
 
     try {
       const response = await fetch(
-        `${API}/api/activities/${encodeURIComponent(
-          activity.id
-        )}/join`,
+        `${API}/api/activities/${encodeURIComponent(activity.id)}/join`,
         {
           method: "POST",
           headers: {
@@ -124,15 +132,13 @@ export default function ActivityDetailsPage() {
             requesterId,
             message: "",
           }),
-        }
+        },
       );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to send join request"
-        );
+        throw new Error(data.message || "Unable to send join request");
       }
 
       setMessage("Join request sent successfully.");
@@ -143,13 +149,11 @@ export default function ActivityDetailsPage() {
               ...previous,
               requestStatus: "PENDING",
             }
-          : previous
+          : previous,
       );
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to send join request"
+        error instanceof Error ? error.message : "Unable to send join request",
       );
     } finally {
       setJoining(false);
@@ -218,31 +222,17 @@ export default function ActivityDetailsPage() {
           📍 {activity.city}, {activity.country}
         </p>
 
-        <p>
-          🕒{" "}
-          {new Date(activity.startsAt).toLocaleString()}
-        </p>
+        <p>🕒 {new Date(activity.startsAt).toLocaleString()}</p>
 
         {activity.endsAt && (
-          <p>
-            🕒 Ends{" "}
-            {new Date(activity.endsAt).toLocaleString()}
-          </p>
+          <p>🕒 Ends {new Date(activity.endsAt).toLocaleString()}</p>
         )}
 
-        <p>
-          👥 {activity.acceptedCount} participants joined
-        </p>
+        <p>👥 {activity.acceptedCount} participants joined</p>
 
-        <p>
-          🎟️ {activity.availableSpots} spots available
-        </p>
+        <p>🎟️ {activity.availableSpots} spots available</p>
 
-        {activity.venueName && (
-          <p>
-            📌 Meeting area: {activity.venueName}
-          </p>
-        )}
+        {activity.venueName && <p>📌 Meeting area: {activity.venueName}</p>}
 
         <hr />
 
@@ -274,17 +264,12 @@ export default function ActivityDetailsPage() {
               <h3>{hostProfile.name}</h3>
 
               <p>
-                {hostProfile.city},{" "}
-                {hostProfile.country}
+                {hostProfile.city}, {hostProfile.country}
               </p>
 
-              {hostProfile.profession && (
-                <p>{hostProfile.profession}</p>
-              )}
+              {hostProfile.profession && <p>{hostProfile.profession}</p>}
 
-              {hostProfile.bio && (
-                <p>{hostProfile.bio}</p>
-              )}
+              {hostProfile.bio && <p>{hostProfile.bio}</p>}
             </div>
           </div>
         ) : (
@@ -319,9 +304,7 @@ export default function ActivityDetailsPage() {
               onClick={() => void handleJoin()}
               disabled={joining}
             >
-              {joining
-                ? "Sending Request..."
-                : "Request to Join"}
+              {joining ? "Sending Request..." : "Request to Join"}
             </button>
           )}
 
