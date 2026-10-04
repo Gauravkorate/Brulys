@@ -240,17 +240,17 @@ export default function ActivityDetailsPage() {
             }}
           >
             {hostProfile.photos[0]?.url && (
-              <img
-                src={`${API}${hostProfile.photos[0].url}`}
-                alt={hostProfile.name}
-                width={100}
-                height={100}
-                style={{
-                  objectFit: "cover",
-                  borderRadius: 16,
-                }}
-              />
-            )}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+<img
+  src={`${API}${hostProfile.photos[0].url}`}
+  alt={hostProfile.name}
+  width={100}
+  height={100}
+  style={{
+    objectFit: "cover",
+    borderRadius: 16,
+  }}
+/>
 
             <div>
               <h3>{hostProfile.name}</h3>
