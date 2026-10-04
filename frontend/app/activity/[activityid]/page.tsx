@@ -71,39 +71,31 @@ export default function ActivityDetailsPage() {
   const [joining, setJoining] = useState(false);
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    if (typeof activityId !== "string") {
-      return;
-    }
+ useEffect(() => {
+  if (typeof activityId !== "string") {
+    return;
+  }
 
-    async function loadActivity() {
-      try {
-        const userId = localStorage.getItem("brulysUserId");
+  const userId = localStorage.getItem("brulysUserId");
 
-        const query = userId ? `?userId=${encodeURIComponent(userId)}` : "";
-
-        const response = await fetch(
-          `${API}/api/activities/${encodeURIComponent(activityId)}${query}`,
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.message || "Unable to load activity");
-        }
-
-        setActivity(data.activity);
-      } catch (error) {
-        setMessage(
-          error instanceof Error ? error.message : "Unable to load activity",
-        );
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    void loadActivity();
-  }, [activityId]);
+  fetchActivity(
+    activityId,
+    userId || undefined
+  )
+    .then((data) => {
+      setActivity(data);
+    })
+    .catch((error) => {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to load activity"
+      );
+    })
+    .finally(() => {
+      setLoading(false);
+    });
+}, [activityId]);
 
   async function handleJoin() {
     if (!activity) {
