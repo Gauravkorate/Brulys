@@ -232,44 +232,47 @@ export default function ActivityDetailsPage() {
 
         <h2>Hosted by</h2>
 
-        {hostProfile ? (
-          <div
-            style={{
-              display: "flex",
-              gap: 16,
-              alignItems: "flex-start",
-              flexWrap: "wrap",
-            }}
-          >
-            {hostProfile.photos[0]?.url && (
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-<img
-  src={`${API}${hostProfile.photos[0].url}`}
-  alt={hostProfile.name}
-  width={100}
-  height={100}
-  style={{
-    objectFit: "cover",
-    borderRadius: 16,
-  }}
-/>
+{hostProfile ? (
+  <div
+    style={{
+      display: "flex",
+      gap: 16,
+      alignItems: "flex-start",
+      flexWrap: "wrap",
+    }}
+  >
+    {hostProfile.photos[0]?.url && (
+      <img
+        src={`${API}${hostProfile.photos[0].url}`}
+        alt={hostProfile.name}
+        width={100}
+        height={100}
+        style={{
+          objectFit: "cover",
+          borderRadius: 16,
+        }}
+      />
+    )}
 
+    <div>
+      <h3>{hostProfile.name}</h3>
 
-            <div>
-              <h3>{hostProfile.name}</h3>
+      <p>
+        {hostProfile.city}, {hostProfile.country}
+      </p>
 
-              <p>
-                {hostProfile.city}, {hostProfile.country}
-              </p>
+      {hostProfile.profession && (
+        <p>{hostProfile.profession}</p>
+      )}
 
-              {hostProfile.profession && <p>{hostProfile.profession}</p>}
-
-              {hostProfile.bio && <p>{hostProfile.bio}</p>}
-            </div>
-          </div>
-        ) : (
-          <p>BRULYS member</p>
-        )}
+      {hostProfile.bio && (
+        <p>{hostProfile.bio}</p>
+      )}
+    </div>
+  </div>
+) : (
+  <p>BRULYS member</p>
+)}
 
         <hr />
 
