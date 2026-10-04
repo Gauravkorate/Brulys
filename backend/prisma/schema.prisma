@@ -20,9 +20,11 @@ model User {
   hostedActivities       Activity[]            @relation("ActivityHost")
 activityJoinRequests   ActivityJoinRequest[] @relation("ActivityRequester") 
 
+
   profile Profile?
 userLocation UserLocation?
 notificationPreference NotificationPreference?
+sessions AuthSession[]
 }
 model OtpVerification {
   id         String   @id @default(cuid())
@@ -153,4 +155,18 @@ model ActivityJoinRequest {
 
   @@unique([activityId, requesterId])
   @@index([requesterId, status])
+}
+
+model AuthSession {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
