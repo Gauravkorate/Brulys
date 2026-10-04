@@ -4,6 +4,7 @@ import signupRoutes from "./modules/signup/signup.routes.js";
 import profileRoutes from "./modules/profile/profile.routes.js";
 import profilePhotoRoutes from "./modules/profile/profile-photo.routes.js";
 import activityRoutes from "./modules/activities/activity.routes.js";
+import authRoutes from "./modules/auth/auth.routes.js";
 const app = express();
 
 app.use(cors());
@@ -12,6 +13,6 @@ app.use("/api/signup", signupRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/profile", profilePhotoRoutes);
 app.use("/api/activities", activityRoutes);
-
+app.use("/api/auth", authRoutes);
 
 export default app;
