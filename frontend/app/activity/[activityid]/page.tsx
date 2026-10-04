@@ -278,7 +278,7 @@ export default function ActivityDetailsPage() {
 
         {activity.requestStatus === "ACCEPTED" && (
           <button type="button" disabled>
-            You're Joining ✓
+            You&apos;re Joining ✓
           </button>
         )}
 
