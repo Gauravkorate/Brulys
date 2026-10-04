@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 
+/* eslint-disable @next/next/no-img-element */
+
 const API = "http://localhost:5000";
 
 type Activity = {
@@ -251,6 +253,7 @@ export default function ActivityDetailsPage() {
     borderRadius: 16,
   }}
 />
+
 
             <div>
               <h3>{hostProfile.name}</h3>
