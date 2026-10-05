@@ -1,8 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
-import {
-  getAuthenticatedUser,
-  SESSION_COOKIE,
-} from "../modules/auth/auth.service.js";
+
+import { getAuthenticatedUser, SESSION_COOKIE } from "../auth/auth.service.js";
 
 declare global {
   namespace Express {
@@ -17,41 +15,27 @@ declare global {
   }
 }
 
-function getCookie(
-  req: Request,
-  name: string
-) {
+function getCookie(req: Request, name: string) {
   const cookieHeader = req.headers.cookie;
 
   if (!cookieHeader) {
     return undefined;
   }
 
-  const cookies = cookieHeader
-    .split(";")
-    .map((cookie) => cookie.trim());
+  const cookies = cookieHeader.split(";").map((cookie) => cookie.trim());
 
-  const target = cookies.find((cookie) =>
-    cookie.startsWith(`${name}=`)
-  );
+  const target = cookies.find((cookie) => cookie.startsWith(`${name}=`));
 
-  return target
-    ? decodeURIComponent(
-        target.slice(name.length + 1)
-      )
-    : undefined;
+  return target ? decodeURIComponent(target.slice(name.length + 1)) : undefined;
 }
 
 export async function requireAuth(
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) {
   try {
-    const sessionToken = getCookie(
-      req,
-      SESSION_COOKIE
-    );
+    const sessionToken = getCookie(req, SESSION_COOKIE);
 
     if (!sessionToken) {
       return res.status(401).json({
@@ -59,9 +43,7 @@ export async function requireAuth(
       });
     }
 
-    req.user = await getAuthenticatedUser(
-      sessionToken
-    );
+    req.user = await getAuthenticatedUser(sessionToken);
 
     next();
   } catch {
