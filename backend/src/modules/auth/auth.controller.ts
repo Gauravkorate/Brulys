@@ -5,7 +5,7 @@ import {
   SESSION_COOKIE,
   SESSION_DURATION_MS,
 } from "./auth.service.js";
-import { getSessionToken } from "../../middleware/auth.js";
+import { getSessionToken } from "../middleware/auth.js";
 
 const isProduction =
   process.env.NODE_ENV === "production";
