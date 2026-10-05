@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "../../lib/prisma.js";
+import { createSession } from "../auth/auth.service.js";
 
 export async function verifyOtp(userId: string, otp: string) {
   const verification = await prisma.otpVerification.findFirst({
@@ -44,7 +45,10 @@ export async function verifyOtp(userId: string, otp: string) {
     }),
   ]);
 
+  const sessionToken = await createSession(userId);
+
   return {
     message: "OTP verified successfully",
+    sessionToken,
   };
 }
