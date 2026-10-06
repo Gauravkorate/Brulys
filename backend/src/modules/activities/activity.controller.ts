@@ -4,14 +4,17 @@ import {
   type CreateActivityInput,
 } from "./activity.service.js";
 
-export async function createActivityController(
-  req: Request,
-  res: Response
-) {
+export async function createActivityController(req: Request, res: Response) {
   const body = (req.body ?? {}) as Record<string, unknown>;
+  const hostId = req.user?.id;
+
+  if (!hostId) {
+    return res.status(401).json({
+      message: "Authentication required",
+    });
+  }
 
   const {
-    hostId,
     title,
     description,
     category,
@@ -27,13 +30,20 @@ export async function createActivityController(
   } = body;
 
   if (
-    typeof hostId !== "string" || !hostId.trim() ||
-    typeof title !== "string" || !title.trim() ||
-    typeof description !== "string" || !description.trim() ||
-    typeof category !== "string" || !category.trim() ||
-    typeof startsAt !== "string" || !startsAt.trim() ||
-    typeof city !== "string" || !city.trim() ||
-    typeof country !== "string" || !country.trim()
+    typeof hostId !== "string" ||
+    !hostId.trim() ||
+    typeof title !== "string" ||
+    !title.trim() ||
+    typeof description !== "string" ||
+    !description.trim() ||
+    typeof category !== "string" ||
+    !category.trim() ||
+    typeof startsAt !== "string" ||
+    !startsAt.trim() ||
+    typeof city !== "string" ||
+    !city.trim() ||
+    typeof country !== "string" ||
+    !country.trim()
   ) {
     return res.status(400).json({
       message: "Please provide all required activity details",
@@ -67,11 +77,7 @@ export async function createActivityController(
   }
 
   for (const value of [endsAt, venueName, venueAddress]) {
-    if (
-      value !== undefined &&
-      value !== null &&
-      typeof value !== "string"
-    ) {
+    if (value !== undefined && value !== null && typeof value !== "string") {
       return res.status(400).json({
         message: "Optional activity details must be text",
       });
@@ -84,17 +90,16 @@ export async function createActivityController(
     description: description.trim(),
     category: category.trim(),
     startsAt,
-    endsAt: typeof endsAt === "string" && endsAt.trim()
-      ? endsAt
-      : null,
+    endsAt: typeof endsAt === "string" && endsAt.trim() ? endsAt : null,
     capacity,
     city: city.trim(),
     country: country.trim(),
     latitude,
     longitude,
-    venueName: typeof venueName === "string" && venueName.trim()
-      ? venueName.trim()
-      : null,
+    venueName:
+      typeof venueName === "string" && venueName.trim()
+        ? venueName.trim()
+        : null,
     venueAddress:
       typeof venueAddress === "string" && venueAddress.trim()
         ? venueAddress.trim()
@@ -110,14 +115,14 @@ export async function createActivityController(
     });
   } catch (error) {
     const message =
-      error instanceof Error
-        ? error.message
-        : "Unable to create activity";
+      error instanceof Error ? error.message : "Unable to create activity";
 
     const status =
-      message === "Host not found" ? 404 :
-      message.includes("verify your account") ? 403 :
-      400;
+      message === "Host not found"
+        ? 404
+        : message.includes("verify your account")
+          ? 403
+          : 400;
 
     return res.status(status).json({ message });
   }
