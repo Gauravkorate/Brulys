@@ -8,13 +8,13 @@ import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
-router.post("/", createActivityController);
+router.post("/", requireAuth, createActivityController);
 router.get("/nearby", nearbyActivitiesController);
 router.get("/:activityId", getActivityDetailsController);
 router.get("/host-dashboard", requireAuth,  getHostDashboardController);
-router.post("/:activityId/join", joinActivityController);
+router.post("/:activityId/join", requireAuth, joinActivityController);
 
-router.get("/:activityId/requests", getActivityRequestsController);
+router.get("/:activityId/requests",requireAuth,  getActivityRequestsController);
 
 router.post("/:activityId/join", joinActivityController);
 
