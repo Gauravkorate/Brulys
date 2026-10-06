@@ -14,13 +14,14 @@ router.get("/:activityId", getActivityDetailsController);
 router.get("/host-dashboard", requireAuth,  getHostDashboardController);
 router.post("/:activityId/join", requireAuth, joinActivityController);
 
-router.get("/:activityId/requests",requireAuth,  getActivityRequestsController);
+router.get("/:activityId/requests", requireAuth,  getActivityRequestsController);
 
-router.post("/:activityId/join", joinActivityController);
+//router.post("/:activityId/join", requireAuth, joinActivityController);
 
-router.get("/:activityId/requests", getActivityRequestsController);
 
-router.patch("/:activityId/requests/:requestId", reviewActivityRequestController);
+router.get("/:activityId/requests", requireAuth,  getActivityRequestsController);
+
+router.patch("/:activityId/requests/:requestId", requireAuth, reviewActivityRequestController);
 
 
 
