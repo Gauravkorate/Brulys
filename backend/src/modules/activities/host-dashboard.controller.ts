@@ -1,11 +1,14 @@
 import type { Request, Response } from "express";
 import { getHostDashboard } from "./host-dashboard.service.js";
 
-export async function getHostDashboardController(
-  req: Request,
-  res: Response
-) {
-  const hostId = req.query.hostId;
+export async function getHostDashboardController(req: Request, res: Response) {
+  const hostId = req.user?.id;
+
+  if (!hostId) {
+    return res.status(401).json({
+      message: "Authentication required",
+    });
+  }
 
   if (typeof hostId !== "string" || !hostId.trim()) {
     return res.status(400).json({
@@ -22,9 +25,7 @@ export async function getHostDashboardController(
     });
   } catch (error) {
     const message =
-      error instanceof Error
-        ? error.message
-        : "Unable to load host dashboard";
+      error instanceof Error ? error.message : "Unable to load host dashboard";
 
     const status =
       message === "Host not found"
