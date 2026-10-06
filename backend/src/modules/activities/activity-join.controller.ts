@@ -99,7 +99,14 @@ export async function reviewActivityRequestController(
   res: Response,
 ) {
   const { activityId, requestId } = req.params;
-  const { hostId, status } = req.body ?? {};
+  const { status } = req.body ?? {};
+  const hostId = req.user?.id;
+
+  if (!hostId) {
+    return res.status(401).json({
+      message: "Authentication required",
+    });
+  }
 
   if (
     typeof activityId !== "string" ||
