@@ -53,12 +53,10 @@ export default function HostDashboard() {
   );
   const [updatingRequest, setUpdatingRequest] = useState<string | null>(null);
 
-  async function fetchDashboard(hostId: string): Promise<Activity[]> {
-    const response = await fetch(
-      `${API}/api/activities/host-dashboard?hostId=${encodeURIComponent(
-        hostId,
-      )}`,
-    );
+  async function fetchDashboard(): Promise<Activity[]> {
+    const response = await fetch(`${API}/api/activities/host-dashboard`, {
+      credentials: "include",
+    });
 
     const data = await response.json();
 
@@ -70,13 +68,7 @@ export default function HostDashboard() {
   }
 
   useEffect(() => {
-    const hostId = localStorage.getItem("brulysUserId");
-
-    if (!hostId) {
-      return;
-    }
-
-    void fetchDashboard(hostId)
+    void fetchDashboard()
       .then((data) => {
         setActivities(data);
       })
