@@ -87,13 +87,6 @@ export default function HostDashboard() {
     requestId: string,
     status: "ACCEPTED" | "DECLINED",
   ) {
-    const hostId = localStorage.getItem("brulysUserId");
-
-    if (!hostId) {
-      setMessage("Please sign in first.");
-      return;
-    }
-
     setUpdatingRequest(requestId);
     setMessage("");
 
@@ -107,8 +100,8 @@ export default function HostDashboard() {
           headers: {
             "Content-Type": "application/json",
           },
+          credentials: "include",
           body: JSON.stringify({
-            hostId,
             status,
           }),
         },
@@ -119,7 +112,8 @@ export default function HostDashboard() {
       if (!response.ok) {
         throw new Error(data.message || "Unable to update request");
       }
-      const updatedActivities = await fetchDashboard(hostId);
+
+      const updatedActivities = await fetchDashboard();
       setActivities(updatedActivities);
     } catch (error) {
       setMessage(
