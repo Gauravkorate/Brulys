@@ -269,31 +269,44 @@ export default function CreateActivityPage() {
         </label>
 
         <div>
+          <h3>Activity Location</h3>
+
+          <p style={{ marginTop: 0 }}>
+            Add the place where the activity will actually happen.
+          </p>
+
           <label>
-            Latitude
+            Venue name
             <input
-              type="number"
-              step="any"
-              value={latitude}
-              onChange={(event) => setLatitude(event.target.value)}
-              placeholder="18.5204"
-              required
+              type="text"
+              value={venueName}
+              onChange={(event) => setVenueName(event.target.value)}
+              placeholder="e.g. XYZ Sports Ground, Club, Cafe..."
               style={inputStyle}
             />
           </label>
 
           <label style={{ display: "block", marginTop: 12 }}>
-            Longitude
-            <input
-              type="number"
-              step="any"
-              value={longitude}
-              onChange={(event) => setLongitude(event.target.value)}
-              placeholder="73.8567"
-              required
+            Venue address
+            <textarea
+              value={venueAddress}
+              onChange={(event) => setVenueAddress(event.target.value)}
+              placeholder="Enter the full address"
+              rows={3}
               style={inputStyle}
             />
           </label>
+
+          <div style={{ marginTop: 16 }}>
+            <ActivityLocationPicker
+              latitude={latitude ? Number(latitude) : null}
+              longitude={longitude ? Number(longitude) : null}
+              onLocationChange={(lat, lng) => {
+                setLatitude(lat.toFixed(6));
+                setLongitude(lng.toFixed(6));
+              }}
+            />
+          </div>
 
           <button
             type="button"
@@ -307,8 +320,39 @@ export default function CreateActivityPage() {
               cursor: loadingLocation ? "not-allowed" : "pointer",
             }}
           >
-            {loadingLocation ? "Getting location..." : "Use My Location"}
+            {loadingLocation
+              ? "Getting location..."
+              : "Use My Current Location"}
           </button>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: 12,
+              marginTop: 12,
+            }}
+          >
+            <input
+              type="number"
+              step="any"
+              value={latitude}
+              onChange={(event) => setLatitude(event.target.value)}
+              placeholder="Latitude"
+              style={inputStyle}
+              required
+            />
+
+            <input
+              type="number"
+              step="any"
+              value={longitude}
+              onChange={(event) => setLongitude(event.target.value)}
+              placeholder="Longitude"
+              style={inputStyle}
+              required
+            />
+          </div>
         </div>
 
         <label>
