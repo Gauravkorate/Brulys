@@ -21,5 +21,43 @@ router.get("/:activityId/requests", getActivityRequestsController);
 
 router.patch("/:activityId/requests/:requestId", reviewActivityRequestController);
 
+router.get("/nearby", nearbyActivitiesController);
+
+router.get(
+  "/host-dashboard",
+  requireAuth,
+  getHostDashboardController
+);
+
+router.post(
+  "/",
+  requireAuth,
+  createActivityController
+);
+
+router.post(
+  "/:activityId/join",
+  requireAuth,
+  joinActivityController
+);
+
+router.get(
+  "/:activityId/requests",
+  requireAuth,
+  getActivityRequestsController
+);
+
+router.patch(
+  "/:activityId/requests/:requestId",
+  requireAuth,
+  reviewActivityRequestController
+);
+
+router.get(
+  "/:activityId",
+  requireAuth,
+  getActivityDetailsController
+);
+
 
 export default router;
