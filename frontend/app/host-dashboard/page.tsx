@@ -43,11 +43,11 @@ export default function HostDashboard() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(
     typeof window !== "undefined" &&
-      Boolean(localStorage.getItem("brulysUserId")),
+      Boolean(),
   );
 
   const [message, setMessage] = useState(
-    typeof window !== "undefined" && !localStorage.getItem("brulysUserId")
+    typeof window !== "undefined" && !Boolean()
       ? "Please sign in first."
       : "",
   );
