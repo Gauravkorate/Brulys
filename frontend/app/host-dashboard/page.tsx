@@ -41,16 +41,9 @@ type Activity = {
 
 export default function HostDashboard() {
   const [activities, setActivities] = useState<Activity[]>([]);
-  const [loading, setLoading] = useState(
-    typeof window !== "undefined" &&
-      Boolean(),
-  );
+  const [loading, setLoading] = useState(true); 
 
-  const [message, setMessage] = useState(
-    typeof window !== "undefined" && !Boolean()
-      ? "Please sign in first."
-      : "",
-  );
+  const [message, setMessage] = useState("");
   const [updatingRequest, setUpdatingRequest] = useState<string | null>(null);
 
   async function fetchDashboard(): Promise<Activity[]> {
