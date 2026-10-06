@@ -30,7 +30,6 @@ export async function createActivityController(req: Request, res: Response) {
   } = body;
 
   if (
-    typeof hostId !== "string" ||
     !hostId.trim() ||
     typeof title !== "string" ||
     !title.trim() ||
