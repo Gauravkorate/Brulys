@@ -101,9 +101,7 @@ export default function HostDashboard() {
             "Content-Type": "application/json",
           },
           credentials: "include",
-          body: JSON.stringify({
-            status,
-          }),
+          
         },
       );
 
