@@ -355,27 +355,6 @@ export default function CreateActivityPage() {
           </div>
         </div>
 
-        <label>
-          Venue name
-          <input
-            type="text"
-            value={venueName}
-            onChange={(event) => setVenueName(event.target.value)}
-            placeholder="XYZ Sports Ground"
-            style={inputStyle}
-          />
-        </label>
-
-        <label>
-          Venue address
-          <textarea
-            value={venueAddress}
-            onChange={(event) => setVenueAddress(event.target.value)}
-            placeholder="Full venue address"
-            rows={3}
-            style={inputStyle}
-          />
-        </label>
 
         <button
           type="submit"
