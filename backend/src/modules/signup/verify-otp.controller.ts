@@ -21,7 +21,7 @@ export async function verifyOtpController(
       });
     }
 
-    const result = await verifyOtp(userId, otp);
+    const result = await verifyOtp(userId, String(otp));
 
     res.cookie(
       "brulys_session",
