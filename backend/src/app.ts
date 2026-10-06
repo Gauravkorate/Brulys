@@ -7,7 +7,11 @@ import activityRoutes from "./modules/activities/activity.routes.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 const app = express();
 
-app.use(cors());
+app.use(cors({
+    origin: "http://localhost:3000",
+    credentials: true,
+  })
+);
 app.use(express.json());
 app.use("/api/signup", signupRoutes);
 app.use("/api/profile", profileRoutes);
