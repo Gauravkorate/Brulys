@@ -41,7 +41,7 @@ type Activity = {
 
 export default function HostDashboard() {
   const [activities, setActivities] = useState<Activity[]>([]);
-  const [loading, setLoading] = useState(true); 
+  const [loading, setLoading] = useState(true);
 
   const [message, setMessage] = useState("");
   const [updatingRequest, setUpdatingRequest] = useState<string | null>(null);
@@ -94,7 +94,9 @@ export default function HostDashboard() {
             "Content-Type": "application/json",
           },
           credentials: "include",
-          
+          body: JSON.stringify({
+            status,
+          }),
         },
       );
 
