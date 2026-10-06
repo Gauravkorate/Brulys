@@ -6,12 +6,10 @@ import {
 } from "./activity-join.service.js";
 
 function errorResponse(error: unknown, res: Response) {
-  const message =
-    error instanceof Error ? error.message : "Request failed";
+  const message = error instanceof Error ? error.message : "Request failed";
 
   const status =
-    message === "Activity not found" ||
-    message === "Join request not found"
+    message === "Activity not found" || message === "Join request not found"
       ? 404
       : message === "Verified account required"
         ? 403
@@ -26,12 +24,17 @@ function errorResponse(error: unknown, res: Response) {
   return res.status(status).json({ message });
 }
 
-export async function joinActivityController(
-  req: Request,
-  res: Response
-) {
+export async function joinActivityController(req: Request, res: Response) {
   const activityId = req.params.activityId;
-  const { requesterId, message } = req.body ?? {};
+  const { message } = req.body ?? {};
+
+  const requesterId = req.user?.id;
+
+  if (!requesterId) {
+    return res.status(401).json({
+      message: "Authentication required",
+    });
+  }
 
   if (
     typeof activityId !== "string" ||
@@ -50,7 +53,7 @@ export async function joinActivityController(
     const request = await requestToJoinActivity(
       activityId,
       requesterId,
-      typeof message === "string" ? message : undefined
+      typeof message === "string" ? message : undefined,
     );
 
     return res.status(201).json({
@@ -64,7 +67,7 @@ export async function joinActivityController(
 
 export async function getActivityRequestsController(
   req: Request,
-  res: Response
+  res: Response,
 ) {
   const activityId = req.params.activityId;
   const hostId = req.query.hostId;
@@ -93,7 +96,7 @@ export async function getActivityRequestsController(
 
 export async function reviewActivityRequestController(
   req: Request,
-  res: Response
+  res: Response,
 ) {
   const { activityId, requestId } = req.params;
   const { hostId, status } = req.body ?? {};
@@ -115,7 +118,7 @@ export async function reviewActivityRequestController(
       activityId,
       requestId,
       hostId,
-      status
+      status,
     );
 
     return res.status(200).json({
