@@ -5,20 +5,6 @@ import { useRouter } from "next/navigation";
 
 const API = "http://localhost:5000";
 
-const categories = [
-  "Sports",
-  "Food",
-  "Travel",
-  "Gaming",
-  "Music",
-  "Movies",
-  "Study",
-  "Fitness",
-  "Outdoor",
-  "Networking",
-  "Social",
-  "Other",
-];
 
 export default function CreateActivityPage() {
   const router = useRouter();
