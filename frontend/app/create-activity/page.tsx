@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 
 const API = "http://localhost:5000";
 
-
 export default function CreateActivityPage() {
   const router = useRouter();
 
@@ -129,9 +128,7 @@ export default function CreateActivityPage() {
       }, 700);
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to create activity",
+        error instanceof Error ? error.message : "Unable to create activity",
       );
     } finally {
       setCreating(false);
@@ -148,9 +145,7 @@ export default function CreateActivityPage() {
     >
       <h1>Create Activity</h1>
 
-      <p>
-        Create an activity and let people nearby request to join.
-      </p>
+      <p>Create an activity and let people nearby request to join.</p>
 
       {message && (
         <div
@@ -199,17 +194,14 @@ export default function CreateActivityPage() {
 
         <label>
           Category
-          <select
+          <input
+            type="text"
             value={category}
             onChange={(event) => setCategory(event.target.value)}
+            placeholder="e.g. Football, Clubbing, Dinner, Hiking..."
+            required
             style={inputStyle}
-          >
-            {categories.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
+          />
         </label>
 
         <label>
