@@ -1,9 +1,15 @@
 "use client";
-
+import dynamic from "next/dynamic";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const API = "http://localhost:5000";
+const ActivityLocationPicker = dynamic(
+  () => import("./ActivityLocationPicker"),
+  {
+    ssr: false,
+  },
+);
 
 export default function CreateActivityPage() {
   const router = useRouter();
