@@ -13,6 +13,10 @@ export async function getActivityDetailsController(
       message: "Authentication required",
     });
   }
+  const activity = await getActivityDetails(
+  activityId,
+  userId
+);
 
   if (typeof activityId !== "string" || !activityId.trim()) {
     return res.status(400).json({
