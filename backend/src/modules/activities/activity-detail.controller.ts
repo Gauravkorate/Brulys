@@ -6,6 +6,12 @@ export async function getActivityDetailsController(
   res: Response,
 ) {
   const activityId = req.params.activityId;
+
+  if (typeof activityId !== "string" || !activityId.trim()) {
+    return res.status(400).json({
+      message: "Valid activity ID is required",
+    });
+  }
   const userId = req.user?.id;
 
   if (!userId) {
@@ -13,10 +19,7 @@ export async function getActivityDetailsController(
       message: "Authentication required",
     });
   }
-  const activity = await getActivityDetails(
-  activityId,
-  userId
-);
+  const activity = await getActivityDetails(activityId, userId);
 
   if (typeof activityId !== "string" || !activityId.trim()) {
     return res.status(400).json({
