@@ -8,16 +8,7 @@ const ActivityLocationPicker = dynamic(
   () => import("./ActivityLocationPicker"),
   {
     ssr: false,
-    
   },
-  <ActivityLocationPicker
-              latitude={latitude ? Number(latitude) : null}
-              longitude={longitude ? Number(longitude) : null}
-              onLocationChange={(lat, lng) => {
-                setLatitude(lat.toFixed(6));
-                setLongitude(lng.toFixed(6));
-              }}
-            />
 );
 
 export default function CreateActivityPage() {
@@ -307,7 +298,14 @@ export default function CreateActivityPage() {
           </label>
 
           <div style={{ marginTop: 16 }}>
-        
+            <ActivityLocationPicker
+              latitude={latitude ? Number(latitude) : null}
+              longitude={longitude ? Number(longitude) : null}
+              onLocationChange={(lat, lng) => {
+                setLatitude(lat.toFixed(6));
+                setLongitude(lng.toFixed(6));
+              }}
+            />
           </div>
 
           <button
