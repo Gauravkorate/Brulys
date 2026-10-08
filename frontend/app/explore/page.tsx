@@ -166,7 +166,7 @@ export default function ExplorePage() {
         setLocation(coords);
         setLocating(false);
 
-        void fetchActivities(coords, category, radiusKm);
+        void fetchActivities(coords, radiusKm);
       },
       (geoError) => {
         setLocating(false);
