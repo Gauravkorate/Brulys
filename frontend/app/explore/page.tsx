@@ -534,7 +534,7 @@ export default function ExplorePage() {
             <p className="muted" style={{ fontSize: 13 }}>
               {loading
                 ? "Finding activities..."
-                : `${activities.length} activities found`}
+                : `${visibleActivities.length} activities found`}
             </p>
 
             <div className="activity-list">
