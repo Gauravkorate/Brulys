@@ -15,30 +15,15 @@ const ExploreMap = dynamic<ExploreMapProps>(() => import("./ExploreMap"), {
 
 const API = "http://localhost:5000";
 
-const categories = [
-  "All",
-  "Coffee",
-  "Food",
-  "Photography",
-  "Sports",
-  "Travel",
-  "Music",
-  "Fitness",
-  "Gaming",
-  "Outdoor",
-  "Social",
-  "Other",
-];
-
 const radii = [5, 10, 25, 50, 100];
 
 export default function ExplorePage() {
   const router = useRouter();
   const [location, setLocation] = useState<Coordinates | null>(null);
-
+  const [categories, setCategories] = useState<string[]>(["All"]);
   const [activities, setActivities] = useState<NearbyActivity[]>([]);
 
-  const [category, setCategory] = useState("All");
+  //const [category, setCategory] = useState("All");
   const [radiusKm, setRadiusKm] = useState(25);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -104,11 +89,7 @@ export default function ExplorePage() {
     }
   }
 
-  async function fetchActivities(
-    coords: Coordinates,
-    selectedCategory: string,
-    radius: number,
-  ) {
+  async function fetchActivities(coords: Coordinates, radius: number) {
     setLoading(true);
     setError("");
 
