@@ -23,7 +23,7 @@ export default function ExplorePage() {
   const [categories, setCategories] = useState<string[]>(["All"]);
   const [activities, setActivities] = useState<NearbyActivity[]>([]);
 
-  //const [category, setCategory] = useState("All");
+  const [category, setCategory] = useState("All");
   const [radiusKm, setRadiusKm] = useState(25);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
