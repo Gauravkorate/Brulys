@@ -32,8 +32,13 @@ export default function ExplorePage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  const visibleActivities =
+    category === "All"
+      ? activities
+      : activities.filter((activity) => activity.category === category);
+
   const selectedActivity =
-    activities.find((item) => item.id === selectedId) ?? null;
+    visibleActivities.find((item) => item.id === selectedId) ?? null;
   const [joiningId, setJoiningId] = useState<string | null>(null);
   const [requestedIds, setRequestedIds] = useState<string[]>([]);
   const [joinMessage, setJoinMessage] = useState<{
