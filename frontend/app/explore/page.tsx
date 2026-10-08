@@ -100,9 +100,6 @@ export default function ExplorePage() {
         radiusKm: String(radius),
       });
 
-      if (selectedCategory !== "All") {
-        params.set("category", selectedCategory);
-      }
 
       const response = await fetch(
         `${API}/api/activities/nearby?${params.toString()}`,
