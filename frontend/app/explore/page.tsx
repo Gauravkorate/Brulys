@@ -513,7 +513,7 @@ export default function ExplorePage() {
             </p>
 
             <ExploreMap
-              activities={activities}
+              activities={visibleActivities}
               center={mapCenter}
               zoom={mapZoom}
               selectedActivity={selectedActivity}
