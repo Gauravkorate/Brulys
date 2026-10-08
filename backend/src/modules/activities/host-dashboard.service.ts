@@ -1,4 +1,22 @@
+
 import { prisma } from "../../lib/prisma.js";
+
+function calculateAge(dateOfBirth: Date): number {
+  const today = new Date();
+
+  let age = today.getUTCFullYear() - dateOfBirth.getUTCFullYear();
+
+  const birthdayNotReached =
+    today.getUTCMonth() < dateOfBirth.getUTCMonth() ||
+    (today.getUTCMonth() === dateOfBirth.getUTCMonth() &&
+      today.getUTCDate() < dateOfBirth.getUTCDate());
+
+  if (birthdayNotReached) {
+    age--;
+  }
+
+  return age;
+}
 
 export async function getHostDashboard(hostId: string) {
   const host = await prisma.user.findUnique({
@@ -14,7 +32,7 @@ export async function getHostDashboard(hostId: string) {
     throw new Error("Verified account required");
   }
 
-  return prisma.activity.findMany({
+  const activities = await prisma.activity.findMany({
     where: {
       hostId,
     },
@@ -38,37 +56,79 @@ export async function getHostDashboard(hostId: string) {
           message: true,
           status: true,
           createdAt: true,
+
           requester: {
             select: {
               id: true,
+              dateOfBirth: true,
+
               profile: {
                 select: {
                   name: true,
                   gender: true,
+                  sexualOrientation: true,
+                  bio: true,
                   city: true,
                   country: true,
                   profession: true,
+                  university: true,
+                  company: true,
+                  languages: true,
+                  interests: true,
+                  lookingFor: true,
+
                   photos: {
-                    where: {
-                      isPrimary: true,
-                    },
                     select: {
                       url: true,
+                      isPrimary: true,
+                      position: true,
                     },
-                    take: 1,
+                    orderBy: {
+                      position: "asc",
+                    },
+                  },
+
+                  questions: {
+                    select: {
+                      question: true,
+                      answer: true,
+                      position: true,
+                    },
+                    orderBy: {
+                      position: "asc",
+                    },
                   },
                 },
               },
             },
           },
         },
+
         orderBy: {
           createdAt: "desc",
         },
       },
     },
+
     orderBy: {
       startsAt: "asc",
     },
   });
+
+  // Return the requester's age without exposing their exact birth date.
+  return activities.map((activity) => ({
+    ...activity,
+
+    joinRequests: activity.joinRequests.map((joinRequest) => {
+      const { dateOfBirth, ...requester } = joinRequest.requester;
+
+      return {
+        ...joinRequest,
+        requester: {
+          ...requester,
+          age: calculateAge(dateOfBirth),
+        },
+      };
+    }),
+  }));
 }
