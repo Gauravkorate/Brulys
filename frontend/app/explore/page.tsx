@@ -100,7 +100,6 @@ export default function ExplorePage() {
         radiusKm: String(radius),
       });
 
-
       const response = await fetch(
         `${API}/api/activities/nearby?${params.toString()}`,
       );
@@ -111,7 +110,22 @@ export default function ExplorePage() {
         throw new Error(data.message || "Unable to load nearby activities");
       }
 
-      setActivities(Array.isArray(data.activities) ? data.activities : []);
+      const fetchedActivities = Array.isArray(data.activities)
+        ? data.activities
+        : [];
+
+      setActivities(fetchedActivities);
+
+      const dynamicCategories = Array.from(
+        new Set(
+          fetchedActivities
+            .map((activity) => activity.category?.trim())
+            .filter((value): value is string => Boolean(value)),
+        ),
+      );
+
+      setCategories(["All", ...dynamicCategories]);
+
       setSelectedId(null);
       setNotice(
         data.activities?.length
