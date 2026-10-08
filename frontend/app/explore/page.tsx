@@ -538,7 +538,7 @@ export default function ExplorePage() {
             </p>
 
             <div className="activity-list">
-              {!loading && activities.length === 0 && (
+              {!loading && visibleActivities.length === 0 && (
                 <div className="empty">
                   <div style={{ fontSize: 30 }}>🧭</div>
                   <strong>No activities to show yet</strong>
@@ -548,7 +548,7 @@ export default function ExplorePage() {
                 </div>
               )}
 
-              {activities.map((activity) => (
+              {visibleActivities.map((activity) => (
                 <div key={activity.id} style={{ display: "grid", gap: 8 }}>
                   <button
                     type="button"
