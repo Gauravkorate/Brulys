@@ -33,6 +33,7 @@ const categories = [
 const radii = [5, 10, 25, 50, 100];
 
 export default function ExplorePage() {
+  const router = useRouter();
   const [location, setLocation] = useState<Coordinates | null>(null);
 
   const [activities, setActivities] = useState<NearbyActivity[]>([]);
