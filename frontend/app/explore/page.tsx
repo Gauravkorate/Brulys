@@ -427,14 +427,24 @@ export default function ExplorePage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            className="location-button"
-            onClick={useMyLocation}
-            disabled={locating || loading}
-          >
-            {locating ? "Finding your location..." : "📍 Use my location"}
-          </button>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="location-button"
+              onClick={() => router.push("/host-dashboard")}
+            >
+              🏠 Host Dashboard
+            </button>
+
+            <button
+              type="button"
+              className="location-button"
+              onClick={useMyLocation}
+              disabled={locating || loading}
+            >
+              {locating ? "Finding your location..." : "📍 Use my location"}
+            </button>
+          </div>
         </header>
 
         <section className="panel" style={{ marginBottom: 18 }}>
