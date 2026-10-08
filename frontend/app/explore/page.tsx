@@ -122,14 +122,14 @@ export default function ExplorePage() {
       setActivities(fetchedActivities);
 
       const dynamicCategories = Array.from(
-        new Set(
-          fetchedActivities
-            .map((activity) => activity.category?.trim())
-            .filter((value): value is string => Boolean(value)),
-        ),
-      );
+  new Set(
+    fetchedActivities
+      .map((activity) => activity.category?.trim())
+      .filter((value): value is string => Boolean(value)),
+  ),
+);
 
-      setCategories(["All", ...dynamicCategories]);
+setCategories(["All", ...dynamicCategories]);
 
       setSelectedId(null);
       setNotice(
