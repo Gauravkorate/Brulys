@@ -55,16 +55,6 @@ export default function ExplorePage() {
   } | null>(null);
 
   async function handleJoin(activityId: string) {
-    const requesterId = localStorage.getItem("brulysUserId");
-
-    if (!requesterId) {
-      setJoinMessage({
-        activityId,
-        text: "Please sign in before requesting to join.",
-      });
-      return;
-    }
-
     if (requestedIds.includes(activityId)) {
       return;
     }
@@ -80,8 +70,8 @@ export default function ExplorePage() {
           headers: {
             "Content-Type": "application/json",
           },
+          credentials: "include",
           body: JSON.stringify({
-            requesterId,
             message: "",
           }),
         },
