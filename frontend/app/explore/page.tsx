@@ -190,16 +190,15 @@ export default function ExplorePage() {
   }
 
   function changeCategory(value: string) {
-  setCategory(value);
-  setSelectedId(null);
-};
-
+    setCategory(value);
+    setSelectedId(null);
+  }
   function changeRadius(value: number) {
     setRadiusKm(value);
     setSelectedId(null);
 
     if (location) {
-     void fetchActivities(coords, radiusKm);
+      void fetchActivities(location, value);
     }
   }
 
