@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 const API = "http://localhost:5000";
 
+
 type RequestItem = {
   id: string;
   message: string | null;
@@ -11,18 +12,34 @@ type RequestItem = {
   createdAt: string;
   requester: {
     id: string;
+    age: number;
     profile: {
       name: string;
       gender: string;
+      sexualOrientation: string | null;
+      bio: string;
       city: string;
       country: string;
       profession: string | null;
+      university: string | null;
+      company: string | null;
+      languages: string[];
+      interests: string[];
+      lookingFor: string[];
       photos: {
         url: string;
+        isPrimary: boolean;
+        position: number;
+      }[];
+      questions: {
+        question: string;
+        answer: string;
+        position: number;
       }[];
     } | null;
   };
 };
+
 
 type Activity = {
   id: string;
