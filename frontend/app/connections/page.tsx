@@ -294,21 +294,21 @@ export default function ConnectionsPage() {
                   {(profile?.languages?.length ?? 0 ) > 0 && (
                     <p style={{ marginTop: 16 }}>
                       <strong>Languages:</strong>{" "}
-                      {profile.languages.join(", ")}
+                      {profile?.languages?.join(", ") ?? ""}
                     </p>
                   )}
 
-                  {profile?.lookingFor?.length > 0 && (
+                  {(profile?.lookingFor?.length ?? 0) > 0 && (
                     <p>
                       <strong>Looking for:</strong>{" "}
-                      {profile.lookingFor.join(", ")}
+                      {profile?.lookingFor?.join(", ") ?? ""}
                     </p>
                   )}
 
-                  {profile?.questions?.length > 0 && (
+                  {(profile?.questions?.length ?? 0) > 0 && (
                     <div style={{ marginTop: 18 }}>
                       <strong>Getting to know them</strong>
-                      {profile.questions.map((item, index) => (
+                      {profile?.questions?.map((item, index) => (
                         <div key={`${item.question}-${index}`}>
                           <p style={{ marginBottom: 4, fontWeight: 600 }}>
                             {item.question}
