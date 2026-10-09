@@ -291,7 +291,7 @@ export default function ConnectionsPage() {
                     </div>
                   )}
 
-                  {profile?.languages?.length > 0 && (
+                  {(profile?.languages?.length ?? 0 ) > 0 && (
                     <p style={{ marginTop: 16 }}>
                       <strong>Languages:</strong>{" "}
                       {profile.languages.join(", ")}
