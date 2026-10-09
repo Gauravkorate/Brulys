@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -63,7 +62,7 @@ export default function ConnectionsPage() {
             result.message ||
               (response.status === 401
                 ? "Please log in to view your connections."
-                : "Unable to load connections.")
+                : "Unable to load connections."),
           );
         }
 
@@ -73,9 +72,7 @@ export default function ConnectionsPage() {
       } catch (err) {
         if (!cancelled) {
           setError(
-            err instanceof Error
-              ? err.message
-              : "Unable to load connections."
+            err instanceof Error ? err.message : "Unable to load connections.",
           );
         }
       } finally {
@@ -114,9 +111,7 @@ export default function ConnectionsPage() {
           ← Back to Explore
         </a>
 
-        <h1 style={{ fontSize: 32, margin: "18px 0 8px" }}>
-          Your Connections
-        </h1>
+        <h1 style={{ fontSize: 32, margin: "18px 0 8px" }}>Your Connections</h1>
 
         <p style={{ color: "#666", margin: 0 }}>
           Meet the people you have connected with through Brulys.
@@ -152,9 +147,9 @@ export default function ConnectionsPage() {
         >
           <h2 style={{ fontSize: 23 }}>Your story starts here</h2>
           <p style={{ color: "#666", lineHeight: 1.6 }}>
-            You haven't made any connections yet. When a host accepts your
-            join request, or you accept someone's request to your activity,
-            you'll find each other here.
+            You haven&apos;t made any connections yet. When a host accepts your
+            join request, or you accept someone&apos;s request to your activity,
+            you&apos;ll find each other here.
           </p>
           <a
             href="/explore"
@@ -228,8 +223,7 @@ export default function ConnectionsPage() {
                 <div style={{ padding: 20 }}>
                   <h2 style={{ fontSize: 23, margin: "0 0 8px" }}>
                     {profile?.name || "Brulys member"}
-                    {typeof person.age === "number" &&
-                      `, ${person.age}`}
+                    {typeof person.age === "number" && `, ${person.age}`}
                   </h2>
 
                   {(profile?.city || profile?.country) && (
@@ -291,7 +285,7 @@ export default function ConnectionsPage() {
                     </div>
                   )}
 
-                  {(profile?.languages?.length ?? 0 ) > 0 && (
+                  {(profile?.languages?.length ?? 0) > 0 && (
                     <p style={{ marginTop: 16 }}>
                       <strong>Languages:</strong>{" "}
                       {profile?.languages?.join(", ") ?? ""}
