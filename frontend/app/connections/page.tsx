@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 
 const API =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
@@ -195,9 +196,12 @@ export default function ConnectionsPage() {
                 }}
               >
                 {photo ? (
-                  <img
+                  <Image
                     src={getPhotoUrl(photo.url)}
                     alt={profile?.name || "Connected person"}
+                    width={600}
+                    height={260}
+                    sizes="(max-width: 640px) 100vw, 50vw"
                     style={{
                       width: "100%",
                       height: 260,
