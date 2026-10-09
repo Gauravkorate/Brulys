@@ -262,7 +262,7 @@ export default function ConnectionsPage() {
                     </p>
                   )}
 
-                  {profile?.interests?.length > 0 && (
+                  {(profile?.interests?.length ?? 0) > 0 && (
                     <div style={{ marginTop: 16 }}>
                       <strong>Interests</strong>
                       <div
@@ -273,7 +273,7 @@ export default function ConnectionsPage() {
                           marginTop: 8,
                         }}
                       >
-                        {profile.interests.map((interest) => (
+                        {profile?.interests?.map((interest) => (
                           <span
                             key={interest}
                             style={{
