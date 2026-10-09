@@ -311,6 +311,134 @@ export default function HostDashboard() {
                             </div>
                           </div>
 
+                          {expandedProfileId === request.id && profile && (
+                            <div
+                              style={{
+                                flexBasis: "100%",
+                                width: "100%",
+                                padding: 18,
+                                border: "1px solid #ddd",
+                                borderRadius: 12,
+                                background: "#fafafa",
+                              }}
+                            >
+                              <h3 style={{ marginTop: 0 }}>
+                                Requester Profile
+                              </h3>
+
+                              <p>
+                                <strong>Age:</strong> {request.requester.age}
+                              </p>
+                              <p>
+                                <strong>Gender:</strong> {profile.gender}
+                              </p>
+
+                              {profile.sexualOrientation && (
+                                <p>
+                                  <strong>Sexual orientation:</strong>{" "}
+                                  {profile.sexualOrientation}
+                                </p>
+                              )}
+
+                              <p>
+                                <strong>Location:</strong>{" "}
+                                {[profile.city, profile.country]
+                                  .filter(Boolean)
+                                  .join(", ")}
+                              </p>
+
+                              {profile.bio && (
+                                <p>
+                                  <strong>About:</strong> {profile.bio}
+                                </p>
+                              )}
+
+                              {profile.profession && (
+                                <p>
+                                  <strong>Profession:</strong>{" "}
+                                  {profile.profession}
+                                </p>
+                              )}
+
+                              {profile.university && (
+                                <p>
+                                  <strong>University:</strong>{" "}
+                                  {profile.university}
+                                </p>
+                              )}
+
+                              {profile.company && (
+                                <p>
+                                  <strong>Company:</strong> {profile.company}
+                                </p>
+                              )}
+
+                              {profile.interests.length > 0 && (
+                                <div>
+                                  <strong>Interests</strong>
+                                  <p>{profile.interests.join(", ")}</p>
+                                </div>
+                              )}
+
+                              {profile.languages.length > 0 && (
+                                <p>
+                                  <strong>Languages:</strong>{" "}
+                                  {profile.languages.join(", ")}
+                                </p>
+                              )}
+
+                              {profile.lookingFor.length > 0 && (
+                                <p>
+                                  <strong>Looking for:</strong>{" "}
+                                  {profile.lookingFor.join(", ")}
+                                </p>
+                              )}
+
+                              {profile.photos.length > 0 && (
+                                <div style={{ marginTop: 16 }}>
+                                  <strong>Photos</strong>
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      flexWrap: "wrap",
+                                      gap: 10,
+                                      marginTop: 10,
+                                    }}
+                                  >
+                                    {profile.photos.map((photo, index) => (
+                                      <img
+                                        key={`${photo.url}-${index}`}
+                                        src={`${API}${photo.url}`}
+                                        alt={`${profile.name}'s photo ${index + 1}`}
+                                        width={120}
+                                        height={120}
+                                        style={{
+                                          objectFit: "cover",
+                                          borderRadius: 10,
+                                        }}
+                                      />
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+
+                              {profile.questions.length > 0 && (
+                                <div style={{ marginTop: 16 }}>
+                                  <h4>Profile Questions</h4>
+
+                                  {profile.questions.map((item, index) => (
+                                    <div key={`${item.question}-${index}`}>
+                                      <p>
+                                        <strong>{item.question}</strong>
+                                      </p>
+                                      <p>{item.answer}</p>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          )}
+
                           {request.status === "PENDING" && (
                             <div
                               style={{
