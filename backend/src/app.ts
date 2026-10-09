@@ -18,6 +18,7 @@ app.use("/api/signup", signupRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/profile", profilePhotoRoutes);
 app.use("/api/activities", activityRoutes);
+app.use("/api/connections", connectionsRouter);
 app.use("/api/auth", authRoutes);
 
 export default app;
