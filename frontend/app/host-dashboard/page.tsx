@@ -294,6 +294,21 @@ export default function HostDashboard() {
                             )}
 
                             <small>Status: {request.status}</small>
+
+                            <div style={{ marginTop: 12 }}>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedProfileId((current) =>
+                                    current === request.id ? null : request.id,
+                                  )
+                                }
+                              >
+                                {expandedProfileId === request.id
+                                  ? "Hide Full Profile"
+                                  : "View Full Profile"}
+                              </button>
+                            </div>
                           </div>
 
                           {request.status === "PENDING" && (
