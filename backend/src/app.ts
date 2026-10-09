@@ -5,7 +5,7 @@ import profileRoutes from "./modules/profile/profile.routes.js";
 import profilePhotoRoutes from "./modules/profile/profile-photo.routes.js";
 import activityRoutes from "./modules/activities/activity.routes.js";
 import authRoutes from "./modules/auth/auth.routes.js";
-import connectionsRouter from "./src/modules/connections/connections.routes.js";
+import connectionsRouter from "./modules/connections/connections.routes.js";
 const app = express();
 
 app.use(cors({
