@@ -179,19 +179,8 @@ model Connection {
   userBId   String
   createdAt DateTime @default(now())
 
-  userA User @relation(
-    "ConnectionUserA",
-    fields: [userAId],
-    references: [id],
-    onDelete: Cascade
-  )
-
-  userB User @relation(
-    "ConnectionUserB",
-    fields: [userBId],
-    references: [id],
-    onDelete: Cascade
-  )
+  userA User @relation("ConnectionUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("ConnectionUserB", fields: [userBId], references: [id], onDelete: Cascade)
 
   @@unique([userAId, userBId])
   @@index([userAId, createdAt])
