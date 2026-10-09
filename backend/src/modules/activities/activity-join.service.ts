@@ -3,7 +3,7 @@ import { prisma } from "../../lib/prisma.js";
 export async function requestToJoinActivity(
   activityId: string,
   requesterId: string,
-  message?: string
+  message?: string,
 ) {
   const user = await prisma.user.findUnique({
     where: { id: requesterId },
@@ -47,10 +47,7 @@ export async function requestToJoinActivity(
   });
 }
 
-export async function getActivityRequests(
-  activityId: string,
-  hostId: string
-) {
+export async function getActivityRequests(activityId: string, hostId: string) {
   const activity = await prisma.activity.findUnique({
     where: { id: activityId },
     select: { id: true, hostId: true },
@@ -99,7 +96,7 @@ export async function reviewActivityRequest(
   activityId: string,
   requestId: string,
   hostId: string,
-  decision: "ACCEPTED" | "DECLINED"
+  decision: "ACCEPTED" | "DECLINED",
 ) {
   return prisma.$transaction(async (tx) => {
     const activity = await tx.activity.findUnique({
@@ -127,16 +124,16 @@ export async function reviewActivityRequest(
     }
 
     if (decision === "ACCEPTED") {
-      if (
-        activity.status !== "OPEN" ||
-        activity.startsAt <= new Date()
-      ) {
+      if (activity.status !== "OPEN" || activity.startsAt <= new Date()) {
         throw new Error("Activity is no longer accepting participants");
       }
 
       // Capacity includes the host, so reserve one place for them.
       const acceptedCount = await tx.activityJoinRequest.count({
-        where: { activityId, status: "ACCEPTED" },
+        where: {
+          activityId,
+          status: "ACCEPTED",
+        },
       });
 
       if (acceptedCount >= activity.capacity - 1) {
@@ -144,9 +141,33 @@ export async function reviewActivityRequest(
       }
     }
 
-    return tx.activityJoinRequest.update({
+    // Update the request inside the transaction.
+    const updatedRequest = await tx.activityJoinRequest.update({
       where: { id: requestId },
       data: { status: decision },
     });
+
+    // Create a connection only when the host accepts.
+    if (decision === "ACCEPTED") {
+      // Keep IDs in a consistent order to prevent reverse duplicates.
+      const [userAId, userBId] = [activity.hostId, request.requesterId].sort();
+
+      await tx.connection.upsert({
+        where: {
+          userAId_userBId: {
+            userAId,
+            userBId,
+          },
+        },
+        update: {},
+        create: {
+          userAId,
+          userBId,
+        },
+      });
+    }
+
+    // If connection creation fails, the status update rolls back too.
+    return updatedRequest;
   });
 }
