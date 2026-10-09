@@ -35,6 +35,17 @@ export async function requestToJoinActivity(
   });
 
   if (existing) {
+    if (existing.status === "WITHDRAWN") {
+      return prisma.activityJoinRequest.update({
+        where: { id: existing.id },
+        data: {
+          status: "PENDING",
+          message: message?.trim() || null,
+          createdAt: new Date(),
+        },
+      });
+    }
+
     throw new Error("You have already requested to join this activity");
   }
 
