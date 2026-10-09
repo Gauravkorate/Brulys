@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
+import Image from "next/image";
 const API = "http://localhost:5000";
 
 type RequestItem = {
@@ -406,12 +406,13 @@ export default function HostDashboard() {
                                     }}
                                   >
                                     {profile.photos.map((photo, index) => (
-                                      <img
+                                      <Image
                                         key={`${photo.url}-${index}`}
                                         src={`${API}${photo.url}`}
                                         alt={`${profile.name}'s photo ${index + 1}`}
                                         width={120}
                                         height={120}
+                                        sizes="120px"
                                         style={{
                                           objectFit: "cover",
                                           borderRadius: 10,
