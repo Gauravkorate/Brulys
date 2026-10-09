@@ -190,3 +190,62 @@ export async function reviewActivityRequest(
     return updatedRequest;
   });
 }
+
+export async function withdrawJoinRequest(
+  activityId: string,
+  requesterId: string,
+) {
+  return prisma.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({
+      where: { id: requesterId },
+      select: { id: true, status: true },
+    });
+
+    if (!user || user.status !== "ACTIVE") {
+      throw new Error("Verified account required");
+    }
+
+    const activity = await tx.activity.findUnique({
+      where: { id: activityId },
+      select: { id: true },
+    });
+
+    if (!activity) {
+      throw new Error("Activity not found");
+    }
+
+    const request = await tx.activityJoinRequest.findFirst({
+      where: {
+        activityId,
+        requesterId,
+      },
+    });
+
+    if (!request) {
+      throw new Error("Join request not found");
+    }
+
+    if (request.status !== "PENDING") {
+      throw new Error("Only pending requests can be withdrawn");
+    }
+
+    // Update only if the request is still pending.
+    const result = await tx.activityJoinRequest.updateMany({
+      where: {
+        id: request.id,
+        status: "PENDING",
+      },
+      data: {
+        status: "WITHDRAWN",
+      },
+    });
+
+    if (result.count !== 1) {
+      throw new Error("Only pending requests can be withdrawn");
+    }
+
+    return tx.activityJoinRequest.findUniqueOrThrow({
+      where: { id: request.id },
+    });
+  });
+}
