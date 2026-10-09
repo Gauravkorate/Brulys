@@ -19,6 +19,8 @@ model User {
   otpVerifications OtpVerification[]
   hostedActivities       Activity[]            @relation("ActivityHost")
 activityJoinRequests   ActivityJoinRequest[] @relation("ActivityRequester") 
+connectionsAsA Connection[] @relation("ConnectionUserA")
+connectionsAsB Connection[] @relation("ConnectionUserB")
 
 
   profile Profile?
