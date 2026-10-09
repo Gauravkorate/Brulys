@@ -150,7 +150,15 @@ export async function reviewActivityRequest(
     // Create a connection only when the host accepts.
     if (decision === "ACCEPTED") {
       // Keep IDs in a consistent order to prevent reverse duplicates.
-      const [userAId, userBId] = [activity.hostId, request.requesterId].sort();
+      const userAId =
+        activity.hostId < request.requesterId
+          ? activity.hostId
+          : request.requesterId;
+
+      const userBId =
+        activity.hostId < request.requesterId
+          ? request.requesterId
+          : activity.hostId;
 
       await tx.connection.upsert({
         where: {
