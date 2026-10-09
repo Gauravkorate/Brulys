@@ -3,6 +3,7 @@ import {
   getActivityRequests,
   requestToJoinActivity,
   reviewActivityRequest,
+  withdrawJoinRequest,
 } from "./activity-join.service.js";
 
 function errorResponse(error: unknown, res: Response) {
