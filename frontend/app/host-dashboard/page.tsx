@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 
 const API = "http://localhost:5000";
 
-
 type RequestItem = {
   id: string;
   message: string | null;
@@ -40,7 +39,6 @@ type RequestItem = {
   };
 };
 
-
 type Activity = {
   id: string;
   title: string;
@@ -59,7 +57,9 @@ type Activity = {
 export default function HostDashboard() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
-
+  const [expandedProfileId, setExpandedProfileId] = useState<string | null>(
+    null,
+  );
   const [message, setMessage] = useState("");
   const [updatingRequest, setUpdatingRequest] = useState<string | null>(null);
 
