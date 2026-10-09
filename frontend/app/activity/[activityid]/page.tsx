@@ -1,12 +1,43 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 
-/* eslint-disable @next/next/no-img-element */
+const API =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
+  "http://localhost:5000";
 
-const API = "http://localhost:5000";
+type ProfilePhoto = {
+  url: string;
+  isPrimary: boolean;
+  position: number;
+};
+
+type ProfileQuestion = {
+  question: string;
+  answer: string;
+  position: number;
+};
+
+type Profile = {
+  name: string;
+  gender: string;
+  sexualOrientation: string | null;
+  bio: string;
+  city: string;
+  country: string;
+  profession: string | null;
+  university: string | null;
+  company: string | null;
+  languages: string[];
+  interests: string[];
+  lookingFor: string[];
+  photos: ProfilePhoto[];
+  questions: ProfileQuestion[];
+};
 
 type Activity = {
   id: string;
@@ -27,32 +58,17 @@ type Activity = {
   requestStatus: string | null;
   host: {
     id: string;
-    profile: {
-      name: string;
-      gender: string;
-      sexualOrientation: string | null;
-      bio: string;
-      city: string;
-      country: string;
-      profession: string | null;
-      university: string | null;
-      company: string | null;
-      photos: {
-        url: string;
-      }[];
-    } | null;
+    age: number;
+    profile: Profile | null;
   };
 };
-async function fetchActivity(
-  activityId: string,
-  userId?: string,
-): Promise<Activity> {
-  const query = userId ? `?userId=${encodeURIComponent(userId)}` : "";
 
+async function fetchActivity(activityId: string): Promise<Activity> {
   const response = await fetch(
-    `http://localhost:5000/api/activities/${encodeURIComponent(
-      activityId,
-    )}${query}`,
+    `${API}/api/activities/${encodeURIComponent(activityId)}`,
+    {
+      credentials: "include",
+    },
   );
 
   const data = await response.json();
@@ -64,6 +80,14 @@ async function fetchActivity(
   return data.activity;
 }
 
+function getPhotoUrl(url: string) {
+  if (/^https?:\/\//i.test(url)) {
+    return url;
+  }
+
+  return `${API}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
 export default function ActivityDetailsPage() {
   const params = useParams();
   const activityId = params.activityId;
@@ -73,41 +97,46 @@ export default function ActivityDetailsPage() {
   const [joining, setJoining] = useState(false);
   const [message, setMessage] = useState("");
 
- useEffect(() => {
-  if (typeof activityId !== "string") {
-    return;
-  }
-
-  const userId = localStorage.getItem("brulysUserId");
-
-  fetchActivity(
-    activityId,
-    userId || undefined
-  )
-    .then((data) => {
-      setActivity(data);
-    })
-    .catch((error) => {
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to load activity"
-      );
-    })
-    .finally(() => {
+  useEffect(() => {
+    if (typeof activityId !== "string") {
       setLoading(false);
-    });
-}, [activityId]);
-
-  async function handleJoin() {
-    if (!activity) {
+      setMessage("Invalid activity ID");
       return;
     }
 
-    const requesterId = localStorage.getItem("brulysUserId");
+    let cancelled = false;
 
-    if (!requesterId) {
-      setMessage("Please sign in before joining.");
+    setLoading(true);
+    setMessage("");
+
+    fetchActivity(activityId)
+      .then((data) => {
+        if (!cancelled) {
+          setActivity(data);
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setMessage(
+            error instanceof Error
+              ? error.message
+              : "Unable to load activity",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activityId]);
+
+  async function handleJoin() {
+    if (!activity) {
       return;
     }
 
@@ -122,8 +151,8 @@ export default function ActivityDetailsPage() {
           headers: {
             "Content-Type": "application/json",
           },
+          credentials: "include",
           body: JSON.stringify({
-            requesterId,
             message: "",
           }),
         },
@@ -147,7 +176,9 @@ export default function ActivityDetailsPage() {
       );
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : "Unable to send join request",
+        error instanceof Error
+          ? error.message
+          : "Unable to send join request",
       );
     } finally {
       setJoining(false);
@@ -165,14 +196,23 @@ export default function ActivityDetailsPage() {
   if (!activity) {
     return (
       <main style={{ padding: 30 }}>
-        <h1>Activity not found</h1>
-        <Link href="/explore">← Back to Explore</Link>
-        {message && <p>{message}</p>}
+        <h1>Unable to load activity</h1>
+        <p role="status">{message}</p>
+        <p>
+          <Link href="/login">Go to login</Link>
+          {" · "}
+          <Link href="/explore">Back to Explore</Link>
+        </p>
       </main>
     );
   }
 
   const hostProfile = activity.host.profile;
+
+  const hostPhotos = hostProfile?.photos ?? [];
+
+  const primaryPhoto =
+    hostPhotos.find((photo) => photo.isPrimary) ?? hostPhotos[0];
 
   return (
     <main
@@ -180,6 +220,7 @@ export default function ActivityDetailsPage() {
         maxWidth: 900,
         margin: "0 auto",
         padding: "30px 20px 60px",
+        color: "#202124",
       }}
     >
       <Link href="/explore">← Back to Explore</Link>
@@ -206,7 +247,7 @@ export default function ActivityDetailsPage() {
 
         <h1>{activity.title}</h1>
 
-        <p>{activity.description}</p>
+        <p style={{ lineHeight: 1.7 }}>{activity.description}</p>
 
         <hr />
 
@@ -226,55 +267,185 @@ export default function ActivityDetailsPage() {
 
         <p>🎟️ {activity.availableSpots} spots available</p>
 
-        {activity.venueName && <p>📌 Meeting area: {activity.venueName}</p>}
+        {activity.venueName && (
+          <p>📌 Meeting area: {activity.venueName}</p>
+        )}
 
         <hr />
 
-        <h2>Hosted by</h2>
+        <h2>Meet Your Host</h2>
 
-{hostProfile ? (
-  <div
-    style={{
-      display: "flex",
-      gap: 16,
-      alignItems: "flex-start",
-      flexWrap: "wrap",
-    }}
-  >
-    {hostProfile.photos[0]?.url && (
-      <img
-        src={`${API}${hostProfile.photos[0].url}`}
-        alt={hostProfile.name}
-        width={100}
-        height={100}
-        style={{
-          objectFit: "cover",
-          borderRadius: 16,
-        }}
-      />
-    )}
+        {hostProfile ? (
+          <div>
+            <div
+              style={{
+                display: "flex",
+                gap: 20,
+                alignItems: "flex-start",
+                flexWrap: "wrap",
+              }}
+            >
+              {primaryPhoto && (
+                <Image
+                  src={getPhotoUrl(primaryPhoto.url)}
+                  alt={`${hostProfile.name}'s profile photo`}
+                  width={160}
+                  height={180}
+                  sizes="160px"
+                  style={{
+                    objectFit: "cover",
+                    borderRadius: 16,
+                    background: "#f3f0ff",
+                  }}
+                />
+              )}
 
-    <div>
-      <h3>{hostProfile.name}</h3>
+              <div style={{ flex: 1, minWidth: 220 }}>
+                <h3 style={{ fontSize: 24, marginTop: 0 }}>
+                  {hostProfile.name}
+                  {typeof activity.host.age === "number" &&
+                    `, ${activity.host.age}`}
+                </h3>
 
-      <p>
-        {hostProfile.city}, {hostProfile.country}
-      </p>
+                <p>
+                  {[hostProfile.city, hostProfile.country]
+                    .filter(Boolean)
+                    .join(", ")}
+                </p>
 
-      {hostProfile.profession && (
-        <p>{hostProfile.profession}</p>
-      )}
+                {hostProfile.gender && (
+                  <p>
+                    <strong>Gender:</strong> {hostProfile.gender}
+                  </p>
+                )}
 
-      {hostProfile.bio && (
-        <p>{hostProfile.bio}</p>
-      )}
-    </div>
-  </div>
-) : (
-  <p>BRULYS member</p>
-)}
+                {hostProfile.sexualOrientation && (
+                  <p>
+                    <strong>Sexual orientation:</strong>{" "}
+                    {hostProfile.sexualOrientation}
+                  </p>
+                )}
 
-        <hr />
+                {hostProfile.profession && (
+                  <p>
+                    <strong>Profession:</strong> {hostProfile.profession}
+                  </p>
+                )}
+
+                {hostProfile.bio && (
+                  <p style={{ lineHeight: 1.7 }}>{hostProfile.bio}</p>
+                )}
+              </div>
+            </div>
+
+            {hostPhotos.length > 0 && (
+              <section style={{ marginTop: 24 }}>
+                <h3>Host Photos</h3>
+
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 12,
+                  }}
+                >
+                  {hostPhotos.map((photo, index) => (
+                    <Image
+                      key={`${photo.url}-${index}`}
+                      src={getPhotoUrl(photo.url)}
+                      alt={`${hostProfile.name}'s photo ${index + 1}`}
+                      width={120}
+                      height={120}
+                      sizes="120px"
+                      style={{
+                        objectFit: "cover",
+                        borderRadius: 12,
+                        background: "#f3f0ff",
+                      }}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {(hostProfile.interests.length > 0 ||
+              hostProfile.languages.length > 0 ||
+              hostProfile.lookingFor.length > 0 ||
+              hostProfile.university ||
+              hostProfile.company) && (
+              <section
+                style={{
+                  marginTop: 24,
+                  padding: 18,
+                  background: "#faf9ff",
+                  borderRadius: 14,
+                }}
+              >
+                <h3 style={{ marginTop: 0 }}>More About the Host</h3>
+
+                {hostProfile.interests.length > 0 && (
+                  <p>
+                    <strong>Interests:</strong>{" "}
+                    {hostProfile.interests.join(", ")}
+                  </p>
+                )}
+
+                {hostProfile.languages.length > 0 && (
+                  <p>
+                    <strong>Languages:</strong>{" "}
+                    {hostProfile.languages.join(", ")}
+                  </p>
+                )}
+
+                {hostProfile.lookingFor.length > 0 && (
+                  <p>
+                    <strong>Looking for:</strong>{" "}
+                    {hostProfile.lookingFor.join(", ")}
+                  </p>
+                )}
+
+                {hostProfile.university && (
+                  <p>
+                    <strong>University:</strong> {hostProfile.university}
+                  </p>
+                )}
+
+                {hostProfile.company && (
+                  <p>
+                    <strong>Company:</strong> {hostProfile.company}
+                  </p>
+                )}
+              </section>
+            )}
+
+            {hostProfile.questions.length > 0 && (
+              <section style={{ marginTop: 24 }}>
+                <h3>Get to Know the Host</h3>
+
+                {hostProfile.questions.map((item, index) => (
+                  <div
+                    key={`${item.question}-${index}`}
+                    style={{
+                      marginTop: 12,
+                      padding: 14,
+                      border: "1px solid #eee",
+                      borderRadius: 10,
+                    }}
+                  >
+                    <p style={{ marginTop: 0 }}>
+                      <strong>{item.question}</strong>
+                    </p>
+                    <p style={{ marginBottom: 0 }}>{item.answer}</p>
+                  </div>
+                ))}
+              </section>
+            )}
+          </div>
+        ) : (
+          <p>BRULYS member</p>
+        )}
+
+        <hr style={{ margin: "28px 0" }} />
 
         {activity.requestStatus === "PENDING" && (
           <button type="button" disabled>
@@ -313,6 +484,12 @@ export default function ActivityDetailsPage() {
         {message && (
           <p role="status" aria-live="polite">
             {message}
+            {message === "Authentication required" && (
+              <>
+                {" "}
+                <Link href="/login">Please log in.</Link>
+              </>
+            )}
           </p>
         )}
       </section>
