@@ -1,4 +1,23 @@
+
 import { prisma } from "../../lib/prisma.js";
+
+function calculateAge(dateOfBirth: Date): number {
+  const today = new Date();
+
+  let age =
+    today.getUTCFullYear() - dateOfBirth.getUTCFullYear();
+
+  const birthdayNotReached =
+    today.getUTCMonth() < dateOfBirth.getUTCMonth() ||
+    (today.getUTCMonth() === dateOfBirth.getUTCMonth() &&
+      today.getUTCDate() < dateOfBirth.getUTCDate());
+
+  if (birthdayNotReached) {
+    age--;
+  }
+
+  return age;
+}
 
 export async function getActivityDetails(
   activityId: string,
@@ -20,9 +39,12 @@ export async function getActivityDetails(
       longitude: true,
       venueName: true,
       status: true,
+
       host: {
         select: {
           id: true,
+          dateOfBirth: true,
+
           profile: {
             select: {
               name: true,
@@ -34,19 +56,37 @@ export async function getActivityDetails(
               profession: true,
               university: true,
               company: true,
+              languages: true,
+              interests: true,
+              lookingFor: true,
+
               photos: {
-                where: {
-                  isPrimary: true,
-                },
                 select: {
                   url: true,
+                  isPrimary: true,
+                  position: true,
                 },
-                take: 1,
+                orderBy: [
+                  { isPrimary: "desc" },
+                  { position: "asc" },
+                ],
+              },
+
+              questions: {
+                select: {
+                  question: true,
+                  answer: true,
+                  position: true,
+                },
+                orderBy: {
+                  position: "asc",
+                },
               },
             },
           },
         },
       },
+
       joinRequests: {
         where: {
           status: "ACCEPTED",
@@ -63,6 +103,7 @@ export async function getActivityDetails(
   }
 
   const acceptedCount = activity.joinRequests.length;
+
   const availableSpots = Math.max(
     0,
     activity.capacity - 1 - acceptedCount
@@ -97,14 +138,18 @@ export async function getActivityDetails(
     city: activity.city,
     country: activity.country,
 
-    // Approximate location only.
+    // Expose approximate coordinates only.
     latitude: Number(activity.latitude.toFixed(3)),
     longitude: Number(activity.longitude.toFixed(3)),
 
     venueName: activity.venueName,
     status: activity.status,
 
-    host: activity.host,
+    host: {
+      id: activity.host.id,
+      age: calculateAge(activity.host.dateOfBirth),
+      profile: activity.host.profile,
+    },
 
     requestStatus,
   };

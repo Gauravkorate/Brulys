@@ -1,9 +1,10 @@
+
 import type { Request, Response } from "express";
 import { getActivityDetails } from "./activity-detail.service.js";
 
 export async function getActivityDetailsController(
   req: Request,
-  res: Response,
+  res: Response
 ) {
   const activityId = req.params.activityId;
 
@@ -12,6 +13,7 @@ export async function getActivityDetailsController(
       message: "Valid activity ID is required",
     });
   }
+
   const userId = req.user?.id;
 
   if (!userId) {
@@ -19,34 +21,23 @@ export async function getActivityDetailsController(
       message: "Authentication required",
     });
   }
-  const activity = await getActivityDetails(activityId, userId);
-
-  if (typeof activityId !== "string" || !activityId.trim()) {
-    return res.status(400).json({
-      message: "Valid activity ID is required",
-    });
-  }
-
-  if (userId !== undefined && typeof userId !== "string") {
-    return res.status(400).json({
-      message: "Invalid user ID",
-    });
-  }
 
   try {
-    const activity = await getActivityDetails(
-      activityId,
-      typeof userId === "string" ? userId : undefined,
-    );
+    const activity = await getActivityDetails(activityId, userId);
 
     return res.status(200).json({
       activity,
     });
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : "Unable to load activity";
+      error instanceof Error
+        ? error.message
+        : "Unable to load activity";
 
-    return res.status(message === "Activity not found" ? 404 : 500).json({
+    const status =
+      message === "Activity not found" ? 404 : 500;
+
+    return res.status(status).json({
       message,
     });
   }
