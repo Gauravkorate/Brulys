@@ -176,6 +176,15 @@ export default function ActivityDetailsPage() {
     }
   }
 
+  if (typeof activityId !== "string") {
+  return (
+    <main style={{ padding: 30 }}>
+      <h1>Invalid activity ID</h1>
+      <Link href="/explore">Back to Explore</Link>
+    </main>
+  );
+}
+
   if (loading) {
     return (
       <main style={{ padding: 30 }}>
