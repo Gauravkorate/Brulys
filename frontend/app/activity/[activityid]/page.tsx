@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -99,15 +98,10 @@ export default function ActivityDetailsPage() {
 
   useEffect(() => {
     if (typeof activityId !== "string") {
-      setLoading(false);
-      setMessage("Invalid activity ID");
       return;
     }
 
     let cancelled = false;
-
-    setLoading(true);
-    setMessage("");
 
     fetchActivity(activityId)
       .then((data) => {
@@ -117,10 +111,9 @@ export default function ActivityDetailsPage() {
       })
       .catch((error) => {
         if (!cancelled) {
+          setActivity(null);
           setMessage(
-            error instanceof Error
-              ? error.message
-              : "Unable to load activity",
+            error instanceof Error ? error.message : "Unable to load activity",
           );
         }
       })
@@ -176,9 +169,7 @@ export default function ActivityDetailsPage() {
       );
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to send join request",
+        error instanceof Error ? error.message : "Unable to send join request",
       );
     } finally {
       setJoining(false);
@@ -267,9 +258,7 @@ export default function ActivityDetailsPage() {
 
         <p>🎟️ {activity.availableSpots} spots available</p>
 
-        {activity.venueName && (
-          <p>📌 Meeting area: {activity.venueName}</p>
-        )}
+        {activity.venueName && <p>📌 Meeting area: {activity.venueName}</p>}
 
         <hr />
 
