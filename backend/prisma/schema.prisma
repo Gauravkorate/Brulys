@@ -21,6 +21,7 @@ model User {
 activityJoinRequests   ActivityJoinRequest[] @relation("ActivityRequester") 
 connectionsAsA Connection[] @relation("ConnectionUserA")
 connectionsAsB Connection[] @relation("ConnectionUserB")
+notifications Notification[]
 
 
   profile Profile?
@@ -185,4 +186,22 @@ model Connection {
   @@unique([userAId, userBId])
   @@index([userAId, createdAt])
   @@index([userBId, createdAt])
+}
+
+
+model Notification {
+  id            String   @id @default(cuid())
+  userId        String
+  type          String
+  title         String
+  message       String
+  activityId    String?
+  joinRequestId String?
+  readAt        DateTime?
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
 }
