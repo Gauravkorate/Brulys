@@ -185,6 +185,25 @@ export async function reviewActivityRequest(
         },
       });
 
+      const block = await tx.userBlock.findFirst({
+        where: {
+          OR: [
+            {
+              blockerId: hostId,
+              blockedId: request.requesterId,
+            },
+            {
+              blockerId: request.requesterId,
+              blockedId: hostId,
+            },
+          ],
+        },
+      });
+
+      if (block) {
+        throw new Error("Interaction with this user is blocked");
+      }
+
       if (acceptedCount >= activity.capacity - 1) {
         throw new Error("Activity is full");
       }
