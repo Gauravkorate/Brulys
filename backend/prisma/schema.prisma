@@ -23,6 +23,12 @@ connectionsAsA Connection[] @relation("ConnectionUserA")
 connectionsAsB Connection[] @relation("ConnectionUserB")
 notifications Notification[]
 
+blocksInitiated UserBlock[] @relation("UserBlocker")
+blocksReceived UserBlock[] @relation("UserBlocked")
+
+reportsSubmitted SafetyReport[] @relation("ReportReporter")
+reportsAgainstUser SafetyReport[] @relation("ReportTargetUser")
+
 
   profile Profile?
 userLocation UserLocation?
