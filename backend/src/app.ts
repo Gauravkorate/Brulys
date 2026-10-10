@@ -23,5 +23,6 @@ app.use("/api/activities", activityRoutes);
 app.use("/api/connections", connectionsRouter);
 app.use("/api/auth", authRoutes);
 app.use("/api/notifications", notificationsRouter);
+app.use("/api/safety", safetyRouter);
 
 export default app;
