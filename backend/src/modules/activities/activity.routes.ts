@@ -18,6 +18,11 @@ const router = Router();
 router.post("/", requireAuth, createActivityController);
 
 router.get("/nearby", nearbyActivitiesController);
+router.delete(
+  "/:activityId/requests/me",
+  requireAuth,
+  withdrawJoinRequestController,
+);
 
 router.get("/host-dashboard", requireAuth, getHostDashboardController);
 
