@@ -34,20 +34,40 @@ export async function requestToJoinActivity(
     where: { activityId, requesterId },
   });
 
-  if (existing) {
-    if (existing.status === "WITHDRAWN") {
-      return prisma.activityJoinRequest.update({
+  if (existing && existing.status !== "WITHDRAWN") {
+    throw new Error("You have already requested to join this activity");
+  }
+
+  const joinRequest = existing
+    ? await prisma.activityJoinRequest.update({
         where: { id: existing.id },
         data: {
           status: "PENDING",
           message: message?.trim() || null,
           createdAt: new Date(),
         },
+      })
+    : await prisma.activityJoinRequest.create({
+        data: {
+          activityId,
+          requesterId,
+          message: message?.trim() || null,
+        },
       });
-    }
 
-    throw new Error("You have already requested to join this activity");
-  }
+  // Notify the host.
+  await prisma.notification.create({
+    data: {
+      userId: activity.hostId,
+      type: "JOIN_REQUEST",
+      title: "New join request",
+      message: `Someone has requested to join "${activity.title}".`,
+      activityId: activity.id,
+      joinRequestId: joinRequest.id,
+    },
+  });
+
+  return joinRequest;
 
   return prisma.activityJoinRequest.create({
     data: {
