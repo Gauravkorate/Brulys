@@ -177,14 +177,58 @@ export default function ActivityDetailsPage() {
     }
   }
 
+  async function handleWithdraw() {
+    if (!activity) {
+      return;
+    }
+
+    setWithdrawing(true);
+    setMessage("");
+
+    try {
+      const response = await fetch(
+        `${API}/api/activities/${encodeURIComponent(activity.id)}/requests/me`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to withdraw join request");
+      }
+
+      setActivity((previous) =>
+        previous
+          ? {
+              ...previous,
+              requestStatus: "WITHDRAWN",
+            }
+          : previous,
+      );
+
+      setMessage("Your join request was withdrawn successfully.");
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to withdraw join request",
+      );
+    } finally {
+      setWithdrawing(false);
+    }
+  }
+
   if (typeof activityId !== "string") {
-  return (
-    <main style={{ padding: 30 }}>
-      <h1>Invalid activity ID</h1>
-      <Link href="/explore">Back to Explore</Link>
-    </main>
-  );
-}
+    return (
+      <main style={{ padding: 30 }}>
+        <h1>Invalid activity ID</h1>
+        <Link href="/explore">Back to Explore</Link>
+      </main>
+    );
+  }
 
   if (loading) {
     return (
@@ -447,9 +491,26 @@ export default function ActivityDetailsPage() {
         <hr style={{ margin: "28px 0" }} />
 
         {activity.requestStatus === "PENDING" && (
-          <button type="button" disabled>
-            Request Sent ✓
-          </button>
+          <div
+            style={{
+              display: "flex",
+              gap: 10,
+              alignItems: "center",
+              flexWrap: "wrap",
+            }}
+          >
+            <button type="button" disabled>
+              Request Sent ✓
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleWithdraw()}
+              disabled={withdrawing}
+            >
+              {withdrawing ? "Withdrawing..." : "Withdraw Request"}
+            </button>
+          </div>
         )}
 
         {activity.requestStatus === "ACCEPTED" && (
