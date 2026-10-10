@@ -25,6 +25,24 @@ export async function requestToJoinActivity(
   if (activity.hostId === requesterId) {
     throw new Error("You cannot request to join your own activity");
   }
+  const block = await prisma.userBlock.findFirst({
+    where: {
+      OR: [
+        {
+          blockerId: requesterId,
+          blockedId: activity.hostId,
+        },
+        {
+          blockerId: activity.hostId,
+          blockedId: requesterId,
+        },
+      ],
+    },
+  });
+
+  if (block) {
+    throw new Error("Interaction with this user is blocked");
+  }
 
   if (activity.status !== "OPEN" || activity.startsAt <= new Date()) {
     throw new Error("Activity is no longer accepting requests");
