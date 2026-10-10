@@ -91,6 +91,45 @@ export default function ConnectionsPage() {
     };
   }, []);
 
+  async function handleRemoveConnection(connection: Connection) {
+    const confirmed = window.confirm(
+      "Remove this person from your connections?",
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setRemovingId(connection.id);
+    setError("");
+
+    try {
+      const response = await fetch(
+        `${API}/api/connections/${encodeURIComponent(connection.id)}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to remove connection");
+      }
+
+      setConnections((current) =>
+        current.filter((item) => item.id !== connection.id),
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to remove connection",
+      );
+    } finally {
+      setRemovingId(null);
+    }
+  }
+
   function getPhotoUrl(url: string) {
     if (/^https?:\/\//i.test(url)) {
       return url;
