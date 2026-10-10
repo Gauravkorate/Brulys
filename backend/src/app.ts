@@ -7,6 +7,7 @@ import activityRoutes from "./modules/activities/activity.routes.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import connectionsRouter from "./modules/connections/connections.routes.js";
 import notificationsRouter from "./modules/notifications/notifications.routes.js";
+import safetyRouter from "./modules/safety/safety.routes.js";
 const app = express();
 
 app.use(cors({
