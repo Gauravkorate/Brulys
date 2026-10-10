@@ -98,7 +98,6 @@ export default function ActivityDetailsPage() {
   const [withdrawing, setWithdrawing] = useState(false);
   const [hostBlocked, setHostBlocked] = useState(false);
   const [message, setMessage] = useState("");
-  
 
   useEffect(() => {
     if (typeof activityId !== "string") {
@@ -490,6 +489,12 @@ export default function ActivityDetailsPage() {
         ) : (
           <p>BRULYS member</p>
         )}
+
+        <SafetyActions
+          userId={activity.host.id}
+          activityId={activity.id}
+          onBlocked={() => setHostBlocked(true)}
+        />
 
         <hr style={{ margin: "28px 0" }} />
 
