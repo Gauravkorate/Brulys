@@ -530,7 +530,7 @@ export default function ActivityDetailsPage() {
           </p>
         )}
 
-        {!activity.requestStatus &&
+        {(!activity.requestStatus || activity.requestStatus === "WITHDRAWN") &&
           activity.availableSpots > 0 &&
           activity.status === "OPEN" && (
             <button
