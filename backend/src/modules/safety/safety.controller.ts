@@ -1,4 +1,3 @@
-
 import type { Request, Response } from "express";
 
 import {
@@ -28,10 +27,7 @@ function handleSafetyError(error: unknown, res: Response) {
   return res.status(status).json({ message });
 }
 
-export async function blockUserController(
-  req: Request,
-  res: Response,
-) {
+export async function blockUserController(req: Request, res: Response) {
   const blockerId = req.user?.id;
   const blockedId = req.params.userId;
 
@@ -55,10 +51,7 @@ export async function blockUserController(
   }
 }
 
-export async function unblockUserController(
-  req: Request,
-  res: Response,
-) {
+export async function unblockUserController(req: Request, res: Response) {
   const blockerId = req.user?.id;
   const blockedId = req.params.userId;
 
@@ -82,10 +75,7 @@ export async function unblockUserController(
   }
 }
 
-export async function getBlockedUsersController(
-  req: Request,
-  res: Response,
-) {
+export async function getBlockedUsersController(req: Request, res: Response) {
   const userId = req.user?.id;
 
   if (!userId) {
@@ -104,9 +94,7 @@ export async function getBlockedUsersController(
   } catch (error) {
     return res.status(500).json({
       message:
-        error instanceof Error
-          ? error.message
-          : "Unable to load blocked users",
+        error instanceof Error ? error.message : "Unable to load blocked users",
     });
   }
 }
@@ -123,22 +111,13 @@ export async function createSafetyReportController(
     });
   }
 
-  const {
-    reportedUserId,
-    activityId,
-    reason,
-    details,
-  } = req.body ?? {};
+  const { reportedUserId, activityId, reason, details } = req.body ?? {};
 
   if (
-    (reportedUserId !== undefined &&
-      typeof reportedUserId !== "string") ||
-    (activityId !== undefined &&
-      typeof activityId !== "string") ||
+    (reportedUserId !== undefined && typeof reportedUserId !== "string") ||
+    (activityId !== undefined && typeof activityId !== "string") ||
     typeof reason !== "string" ||
-    (details !== undefined &&
-      details !== null &&
-      typeof details !== "string")
+    (details !== undefined && details !== null && typeof details !== "string")
   ) {
     return res.status(400).json({
       message: "Invalid report information",
@@ -146,18 +125,18 @@ export async function createSafetyReportController(
   }
 
   try {
-    const report = await createSafetyReport(reporterId, {
-      reportedUserId:
-        typeof reportedUserId === "string" && reportedUserId.trim()
-          ? reportedUserId.trim()
-          : undefined,
-      activityId:
-        typeof activityId === "string" && activityId.trim()
-          ? activityId.trim()
-          : undefined,
+    const reportInput = {
       reason,
-      details: typeof details === "string" ? details : undefined,
-    });
+      ...(typeof reportedUserId === "string" && reportedUserId.trim()
+        ? { reportedUserId: reportedUserId.trim() }
+        : {}),
+      ...(typeof activityId === "string" && activityId.trim()
+        ? { activityId: activityId.trim() }
+        : {}),
+      ...(typeof details === "string" ? { details } : {}),
+    };
+
+    const report = await createSafetyReport(reporterId, reportInput);
 
     return res.status(201).json({
       message: "Report submitted successfully",
