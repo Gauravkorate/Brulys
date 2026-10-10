@@ -18,7 +18,8 @@ function errorResponse(error: unknown, res: Response) {
         : message.includes("already") ||
             message.includes("Only pending") ||
             message === "Activity is full" ||
-            message.includes("no longer")
+            message.includes("blocked") ||
+            message.includes("no longer") 
           ? 409
           : 400;
 
