@@ -12,15 +12,15 @@ function errorResponse(error: unknown, res: Response) {
   const status =
     message === "Activity not found" || message === "Join request not found"
       ? 404
-      : message === "Verified account required"
+      : message === "Verified account required" ||
+          message.includes("Only the host")
         ? 403
-        : message.includes("Only the host")
-          ? 403
-          : message.includes("already") ||
-              message === "Activity is full" ||
-              message.includes("no longer")
-            ? 409
-            : 400;
+        : message.includes("already") ||
+            message.includes("Only pending") ||
+            message === "Activity is full" ||
+            message.includes("no longer")
+          ? 409
+          : 400;
 
   return res.status(status).json({ message });
 }
@@ -134,6 +134,37 @@ export async function reviewActivityRequestController(
         status === "ACCEPTED"
           ? "Participant accepted"
           : "Join request declined",
+      request,
+    });
+  } catch (error) {
+    return errorResponse(error, res);
+  }
+}
+
+export async function withdrawJoinRequestController(
+  req: Request,
+  res: Response,
+) {
+  const activityId = req.params.activityId;
+  const requesterId = req.user?.id;
+
+  if (!requesterId) {
+    return res.status(401).json({
+      message: "Authentication required",
+    });
+  }
+
+  if (typeof activityId !== "string" || !activityId.trim()) {
+    return res.status(400).json({
+      message: "Valid activity ID is required",
+    });
+  }
+
+  try {
+    const request = await withdrawJoinRequest(activityId, requesterId);
+
+    return res.status(200).json({
+      message: "Join request withdrawn successfully",
       request,
     });
   } catch (error) {
