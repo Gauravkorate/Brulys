@@ -6,6 +6,7 @@ import {
   getActivityRequestsController,
   joinActivityController,
   reviewActivityRequestController,
+  withdrawJoinRequestController,
 } from "./activity-join.controller.js";
 import { getHostDashboardController } from "./host-dashboard.controller.js";
 import { getActivityDetailsController } from "./activity-detail.controller.js";
