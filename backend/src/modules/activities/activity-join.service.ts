@@ -206,6 +206,23 @@ export async function reviewActivityRequest(
       });
     }
 
+    await tx.notification.create({
+      data: {
+        userId: request.requesterId,
+        type: decision === "ACCEPTED" ? "REQUEST_ACCEPTED" : "REQUEST_DECLINED",
+        title:
+          decision === "ACCEPTED"
+            ? "Your request was accepted!"
+            : "Your request was declined",
+        message:
+          decision === "ACCEPTED"
+            ? `Your request to join "${activity.title}" was accepted.`
+            : `Your request to join "${activity.title}" was declined.`,
+        activityId: activity.id,
+        joinRequestId: request.id,
+      },
+    });
+
     // If connection creation fails, the status update rolls back too.
     return updatedRequest;
   });
