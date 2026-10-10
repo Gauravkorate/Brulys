@@ -3,8 +3,7 @@ import { prisma } from "../../lib/prisma.js";
 function calculateAge(dateOfBirth: Date): number {
   const today = new Date();
 
-  let age =
-    today.getUTCFullYear() - dateOfBirth.getUTCFullYear();
+  let age = today.getUTCFullYear() - dateOfBirth.getUTCFullYear();
 
   const birthdayNotReached =
     today.getUTCMonth() < dateOfBirth.getUTCMonth() ||
@@ -37,10 +36,7 @@ export async function getUserConnections(userId: string) {
 
   const connections = await prisma.connection.findMany({
     where: {
-      OR: [
-        { userAId: userId },
-        { userBId: userId },
-      ],
+      OR: [{ userAId: userId }, { userBId: userId }],
     },
 
     orderBy: {
@@ -78,10 +74,7 @@ export async function getUserConnections(userId: string) {
                   isPrimary: true,
                   position: true,
                 },
-                orderBy: [
-                  { isPrimary: "desc" },
-                  { position: "asc" },
-                ],
+                orderBy: [{ isPrimary: "desc" }, { position: "asc" }],
               },
 
               questions: {
@@ -124,10 +117,7 @@ export async function getUserConnections(userId: string) {
                   isPrimary: true,
                   position: true,
                 },
-                orderBy: [
-                  { isPrimary: "desc" },
-                  { position: "asc" },
-                ],
+                orderBy: [{ isPrimary: "desc" }, { position: "asc" }],
               },
 
               questions: {
@@ -149,9 +139,7 @@ export async function getUserConnections(userId: string) {
 
   return connections.map((connection) => {
     const otherUser =
-      connection.userAId === userId
-        ? connection.userB
-        : connection.userA;
+      connection.userAId === userId ? connection.userB : connection.userA;
 
     const { dateOfBirth, ...profileUser } = otherUser;
 
@@ -164,4 +152,21 @@ export async function getUserConnections(userId: string) {
       },
     };
   });
+}
+
+export async function removeConnection(userId: string, connectionId: string) {
+  const result = await prisma.connection.deleteMany({
+    where: {
+      id: connectionId,
+      OR: [{ userAId: userId }, { userBId: userId }],
+    },
+  });
+
+  if (result.count === 0) {
+    throw new Error("Connection not found");
+  }
+
+  return {
+    message: "Connection removed successfully",
+  };
 }
