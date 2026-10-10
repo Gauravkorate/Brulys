@@ -371,6 +371,25 @@ export default function ConnectionsPage() {
                     Connected on{" "}
                     {new Date(connection.connectedAt).toLocaleDateString()}
                   </p>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleRemoveConnection(connection)}
+                    disabled={removingId === connection.id}
+                    style={{
+                      marginTop: 14,
+                      padding: "10px 14px",
+                      border: "1px solid #dc2626",
+                      borderRadius: 8,
+                      background: "white",
+                      color: "#dc2626",
+                      cursor: removingId === connection.id ? "wait" : "pointer",
+                    }}
+                  >
+                    {removingId === connection.id
+                      ? "Removing..."
+                      : "Remove Connection"}
+                  </button>
                 </div>
               </article>
             );
