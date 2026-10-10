@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import SafetyActions from "../../components/SafetyActions";
 
 const API =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
@@ -95,7 +96,9 @@ export default function ActivityDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [hostBlocked, setHostBlocked] = useState(false);
   const [message, setMessage] = useState("");
+  
 
   useEffect(() => {
     if (typeof activityId !== "string") {
