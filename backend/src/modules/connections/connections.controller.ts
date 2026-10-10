@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { getUserConnections } from "./connections.service.js";
+import { getUserConnections, removeConnection } from "./connections.service.js";
 
 export async function getConnectionsController(
   req: Request,
