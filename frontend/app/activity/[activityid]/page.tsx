@@ -524,6 +524,11 @@ export default function ActivityDetailsPage() {
             Request Declined
           </button>
         )}
+        {activity.requestStatus === "WITHDRAWN" && (
+          <p>
+            Your previous request was withdrawn. You may request to join again.
+          </p>
+        )}
 
         {!activity.requestStatus &&
           activity.availableSpots > 0 &&
