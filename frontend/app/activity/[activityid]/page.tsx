@@ -89,8 +89,8 @@ function getPhotoUrl(url: string) {
 }
 
 export default function ActivityDetailsPage() {
-  const params = useParams();
-  const activityId = params.activityId;
+  const params = useParams<{ activityid: string }>();
+  const activityId = params.activityid;
 
   const [activity, setActivity] = useState<Activity | null>(null);
   const [loading, setLoading] = useState(true);
