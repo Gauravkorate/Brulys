@@ -1,7 +1,12 @@
+
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+const API =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
+  "http://localhost:5000";
 
 export default function VerifyOtp() {
   const router = useRouter();
@@ -13,10 +18,10 @@ export default function VerifyOtp() {
   async function handleVerify(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    const userId = localStorage.getItem("brulysUserId");
+    const userId = sessionStorage.getItem("brulysPendingSignupUserId");
 
     if (!userId) {
-      setMessage("User ID missing. Please sign up again.");
+      setMessage("Signup session missing. Please sign up again.");
       return;
     }
 
@@ -24,60 +29,64 @@ export default function VerifyOtp() {
     setMessage("");
 
     try {
-      const res = await fetch(
-        "http://localhost:5000/api/signup/verify-otp",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify({
-            userId,
-            otp,
-          }),
-        }
-      );
+      const response = await fetch(`${API}/api/signup/verify-otp`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ userId, otp }),
+      });
 
-      const data = await res.json();
+      const data = await response.json();
 
-      if (!res.ok) {
+      if (!response.ok) {
         setMessage(data.message || "OTP verification failed");
         return;
       }
 
-      setMessage("OTP verified successfully!");
+      // The backend has now created the authenticated session cookie.
+      sessionStorage.removeItem("brulysPendingSignupUserId");
 
-      
-
-      setTimeout(() => {
-        router.push("/profile");
-      }, 800);
+      router.replace("/profile");
     } catch {
-      setMessage("Unable to connect to server");
+      setMessage("Unable to connect to the server. Please try again.");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main>
+    <main
+      style={{
+        maxWidth: 420,
+        margin: "60px auto",
+        padding: 20,
+      }}
+    >
       <h1>Verify OTP</h1>
+      <p>Enter the 6-digit verification code.</p>
 
-      <p>Enter the 6-digit OTP.</p>
-
-      <form onSubmit={handleVerify}>
-        <input
-          type="text"
-          inputMode="numeric"
-          maxLength={6}
-          placeholder="Enter OTP"
-          value={otp}
-          onChange={(e) =>
-            setOtp(e.target.value.replace(/\D/g, ""))
-          }
-          required
-        />
+      <form
+        onSubmit={handleVerify}
+        style={{ display: "grid", gap: 14 }}
+      >
+        <label>
+          Verification code
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            placeholder="Enter OTP"
+            value={otp}
+            onChange={(event) =>
+              setOtp(event.target.value.replace(/\D/g, ""))
+            }
+            required
+            style={{ display: "block", width: "100%", padding: 10 }}
+          />
+        </label>
 
         <button
           type="submit"
@@ -87,7 +96,15 @@ export default function VerifyOtp() {
         </button>
       </form>
 
-      {message && <p>{message}</p>}
+      {message && (
+        <p role="alert" aria-live="polite">
+          {message}
+        </p>
+      )}
+
+      <p>
+        Wrong page? <a href="/signup">Return to signup</a>
+      </p>
     </main>
   );
 }
