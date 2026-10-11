@@ -131,7 +131,6 @@ export default function ConnectionsPage() {
     }
   }
 
-
   function getPhotoUrl(url: string) {
     if (/^https?:\/\//i.test(url)) {
       return url;
@@ -237,6 +236,14 @@ export default function ConnectionsPage() {
                   background: "white",
                 }}
               >
+                <SafetyActions
+                  userId={connection.user.id}
+                  onBlocked={() => {
+                    setConnections((current) =>
+                      current.filter((item) => item.id !== connection.id),
+                    );
+                  }}
+                />
                 {photo ? (
                   <Image
                     src={getPhotoUrl(photo.url)}
