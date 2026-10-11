@@ -309,13 +309,6 @@ export default function Profile() {
   }
 
   async function disableNearbyLocation() {
-    const userId = localStorage.getItem("brulysUserId");
-
-    if (!userId) {
-      setLocationMessage("User session missing.");
-      return;
-    }
-
     setLocationLoading(true);
     setLocationMessage("");
 
@@ -325,8 +318,8 @@ export default function Profile() {
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify({
-          userId,
           enabled: false,
         }),
       });
@@ -347,6 +340,7 @@ export default function Profile() {
       setLocationLoading(false);
     }
   }
+
   async function saveNotificationPreferences(enabled: boolean) {
     const userId = localStorage.getItem("brulysUserId");
 
