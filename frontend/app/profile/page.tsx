@@ -188,8 +188,6 @@ export default function Profile() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-  
-
     if (languages.length === 0) {
       setMessage("Please select at least one language.");
       return;
@@ -214,8 +212,8 @@ export default function Profile() {
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify({
-          userId,
           ...form,
           languages,
           interests,
@@ -233,10 +231,8 @@ export default function Profile() {
 
       setMessage("Profile created successfully!");
 
-      
-
       setTimeout(() => {
-        router.push("/");
+        router.replace("/explore");
       }, 1000);
     } catch {
       setMessage("Unable to connect to server.");
