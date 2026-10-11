@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -42,9 +41,7 @@ export default function BlockedUsersPage() {
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(
-            data.message || "Unable to load blocked users",
-          );
+          throw new Error(data.message || "Unable to load blocked users");
         }
 
         if (!cancelled) {
@@ -53,9 +50,7 @@ export default function BlockedUsersPage() {
       } catch (err) {
         if (!cancelled) {
           setError(
-            err instanceof Error
-              ? err.message
-              : "Unable to load blocked users",
+            err instanceof Error ? err.message : "Unable to load blocked users",
           );
         }
       } finally {
@@ -112,9 +107,7 @@ export default function BlockedUsersPage() {
       );
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to unblock this user",
+        err instanceof Error ? err.message : "Unable to unblock this user",
       );
     } finally {
       setUnblockingId(null);
@@ -134,7 +127,7 @@ export default function BlockedUsersPage() {
 
       <h1 style={{ marginTop: 24 }}>Blocked Users</h1>
       <p style={{ color: "#666", lineHeight: 1.6 }}>
-        Manage the people you've blocked on Brulys.
+        Manage the people you&apos;ve blocked on Brulys.
       </p>
 
       {error && (
@@ -159,9 +152,7 @@ export default function BlockedUsersPage() {
           }}
         >
           <h2>No blocked users</h2>
-          <p style={{ color: "#666" }}>
-            People you block will appear here.
-          </p>
+          <p style={{ color: "#666" }}>People you block will appear here.</p>
         </section>
       )}
 
@@ -211,12 +202,9 @@ export default function BlockedUsersPage() {
                 )}
 
                 <div style={{ flex: 1, minWidth: 150 }}>
-                  <strong>
-                    {person.profile?.name || "Brulys member"}
-                  </strong>
+                  <strong>{person.profile?.name || "Brulys member"}</strong>
                   <p style={{ color: "#666", fontSize: 13, marginBottom: 0 }}>
-                    Blocked on{" "}
-                    {new Date(entry.createdAt).toLocaleDateString()}
+                    Blocked on {new Date(entry.createdAt).toLocaleDateString()}
                   </p>
                 </div>
 
