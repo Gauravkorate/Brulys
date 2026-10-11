@@ -16,14 +16,11 @@ import {
 
 const router = Router();
 
-// Existing profile creation route: preserved to avoid breaking onboarding.
-router.post("/", createProfileController);
+router.post("/", requireAuth, createProfileController);
 
-// Location settings: read and update the authenticated user's settings.
 router.get("/location", requireAuth, getProfileLocation);
 router.post("/location", requireAuth, updateProfileLocation);
 
-// Notification settings: read and update the authenticated user's preferences.
 router.get("/notifications", requireAuth, getNotificationPreference);
 router.post("/notifications", requireAuth, updateNotificationPreference);
 
