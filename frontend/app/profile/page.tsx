@@ -188,7 +188,7 @@ export default function Profile() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    
+  
 
     if (languages.length === 0) {
       setMessage("Please select at least one language.");
