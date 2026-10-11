@@ -33,8 +33,9 @@ export async function createSignup(data: {
     },
   });
 
-  console.log(`DEV OTP for ${user.email}: ${otp}`);
-  console.log(`USER ID: ${user.id}`);
+  if (process.env.NODE_ENV !== "production") {
+    console.info(`[DEV ONLY] OTP for ${user.email}: ${otp}`);
+  }
 
   return {
     message: "Signup successful. Verify OTP.",
