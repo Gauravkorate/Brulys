@@ -242,13 +242,6 @@ export default function Profile() {
   }
 
   function enableNearbyLocation() {
-    const userId = localStorage.getItem("brulysUserId");
-
-    if (!userId) {
-      setLocationMessage("User session missing. Please sign up again.");
-      return;
-    }
-
     if (!navigator.geolocation) {
       setLocationMessage("Location is not supported by this browser.");
       return;
@@ -267,8 +260,8 @@ export default function Profile() {
               headers: {
                 "Content-Type": "application/json",
               },
+              credentials: "include",
               body: JSON.stringify({
-                userId,
                 latitude: position.coords.latitude,
                 longitude: position.coords.longitude,
                 enabled: true,
