@@ -188,12 +188,7 @@ export default function Profile() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    const userId = localStorage.getItem("brulysUserId");
-
-    if (!userId) {
-      setMessage("User session missing. Please sign up again.");
-      return;
-    }
+    
 
     if (languages.length === 0) {
       setMessage("Please select at least one language.");
