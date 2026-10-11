@@ -130,14 +130,7 @@ export default function ConnectionsPage() {
       setRemovingId(null);
     }
   }
-  <SafetyActions
-    userId={connection.user.id}
-    onBlocked={() => {
-      setConnections((current) =>
-        current.filter((item) => item.id !== connection.id),
-      );
-    }}
-  />;
+
 
   function getPhotoUrl(url: string) {
     if (/^https?:\/\//i.test(url)) {
