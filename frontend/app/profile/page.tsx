@@ -242,7 +242,7 @@ export default function Profile() {
   }
 
   function enableNearbyLocation() {
-    
+    const userId = localStorage.getItem("brulysUserId");
 
     if (!userId) {
       setLocationMessage("User session missing. Please sign up again.");
@@ -316,7 +316,7 @@ export default function Profile() {
   }
 
   async function disableNearbyLocation() {
-    
+    const userId = localStorage.getItem("brulysUserId");
 
     if (!userId) {
       setLocationMessage("User session missing.");
