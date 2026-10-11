@@ -551,6 +551,12 @@ export default function ActivityDetailsPage() {
             </button>
           )}
 
+        {hostBlocked && (
+          <p role="status">
+            You blocked this host. New join requests are disabled.
+          </p>
+        )}
+
         {activity.availableSpots <= 0 && (
           <p>This activity is currently full.</p>
         )}
