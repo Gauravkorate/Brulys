@@ -366,8 +366,8 @@ export default function Profile() {
       headers: {
         "Content-Type": "application/json",
       },
+      credentials: "include",
       body: JSON.stringify({
-        userId,
         enabled,
         activityNotifications,
         messageNotifications,
