@@ -81,6 +81,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/login">Log in</Link>
               <Link href="/signup">Sign up</Link>
               <Link href="/blocked-users">Blocked Users</Link>
+              <Link href="/settings">Settings</Link>
             </nav>
           </div>
         </header>
