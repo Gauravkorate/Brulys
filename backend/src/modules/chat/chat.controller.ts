@@ -1,9 +1,6 @@
 import type { Request, Response } from "express";
 
-import {
-  getChatMessages,
-  sendChatMessage,
-} from "./chat.service.js";
+import { getChatMessages, sendChatMessage } from "./chat.service.js";
 
 function handleChatError(error: unknown, res: Response) {
   const message =
@@ -21,10 +18,7 @@ function handleChatError(error: unknown, res: Response) {
   return res.status(status).json({ message });
 }
 
-export async function getChatMessagesController(
-  req: Request,
-  res: Response,
-) {
+export async function getChatMessagesController(req: Request, res: Response) {
   const userId = req.user?.id;
   const connectionId = req.params.connectionId;
 
@@ -34,10 +28,7 @@ export async function getChatMessagesController(
     });
   }
 
-  if (
-    typeof connectionId !== "string" ||
-    !connectionId.trim()
-  ) {
+  if (typeof connectionId !== "string" || !connectionId.trim()) {
     return res.status(400).json({
       message: "Valid connection ID is required",
     });
@@ -47,6 +38,7 @@ export async function getChatMessagesController(
     const messages = await getChatMessages(userId, connectionId);
 
     return res.status(200).json({
+      currentUserId: userId,
       count: messages.length,
       messages,
     });
@@ -55,10 +47,7 @@ export async function getChatMessagesController(
   }
 }
 
-export async function sendChatMessageController(
-  req: Request,
-  res: Response,
-) {
+export async function sendChatMessageController(req: Request, res: Response) {
   const userId = req.user?.id;
   const connectionId = req.params.connectionId;
   const body = req.body?.message;
@@ -69,10 +58,7 @@ export async function sendChatMessageController(
     });
   }
 
-  if (
-    typeof connectionId !== "string" ||
-    !connectionId.trim()
-  ) {
+  if (typeof connectionId !== "string" || !connectionId.trim()) {
     return res.status(400).json({
       message: "Valid connection ID is required",
     });
@@ -85,11 +71,7 @@ export async function sendChatMessageController(
   }
 
   try {
-    const chatMessage = await sendChatMessage(
-      userId,
-      connectionId,
-      body,
-    );
+    const chatMessage = await sendChatMessage(userId, connectionId, body);
 
     return res.status(201).json({
       message: "Message sent successfully",
