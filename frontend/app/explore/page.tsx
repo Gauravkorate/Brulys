@@ -39,6 +39,7 @@ export default function ExplorePage() {
   const router = useRouter();
 
   const [location, setLocation] = useState<Coordinates | null>(null);
+  const [radiusKm, setRadiusKm] = useState(0);
   const [activities, setActivities] = useState<NearbyActivity[]>([]);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
