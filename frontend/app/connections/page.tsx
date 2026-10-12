@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import SafetyActions from "../components/SafetyActions";
+import Link from "next/dist/client/link";
 
 const API =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
@@ -399,6 +400,23 @@ export default function ConnectionsPage() {
                       ? "Removing..."
                       : "Remove Connection"}
                   </button>
+
+                  <Link
+                    href={`/chat/${encodeURIComponent(connection.id)}`}
+                    style={{
+                      display: "inline-block",
+                      marginTop: 14,
+                      marginRight: 10,
+                      padding: "10px 16px",
+                      borderRadius: 8,
+                      background: "#6d28d9",
+                      color: "#ffffff",
+                      textDecoration: "none",
+                      fontWeight: 600,
+                    }}
+                  >
+                    Chat
+                  </Link>
                 </div>
               </article>
             );
