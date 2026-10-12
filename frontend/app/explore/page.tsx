@@ -58,10 +58,10 @@ export default function ExplorePage() {
 
     try {
       const params = new URLSearchParams({
-        latitude: String(coords.latitude),
-        longitude: String(coords.longitude),
-        radiusKm: String(radius),
-      });
+  latitude: String(coords.latitude),
+  longitude: String(coords.longitude),
+  radiusKm: String(DEFAULT_SEARCH_RADIUS_KM),
+});
 
       const response = await fetch(
         `${API}/api/activities/nearby?${params.toString()}`,
