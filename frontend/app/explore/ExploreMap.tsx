@@ -1,15 +1,8 @@
-
 "use client";
 
 import { useEffect } from "react";
 import L from "leaflet";
-import {
-  MapContainer,
-  Marker,
-  Popup,
-  TileLayer,
-  useMap,
-} from "react-leaflet";
+import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 
 import type { NearbyActivity } from "./types";
 
@@ -65,9 +58,13 @@ function MapViewport({
 }) {
   const map = useMap();
 
+  // Extract stable primitive values from the coordinate array.
+  const centerLatitude = center[0];
+  const centerLongitude = center[1];
+
+  const selectedId = selectedActivity?.id;
   const selectedLatitude = selectedActivity?.latitude;
   const selectedLongitude = selectedActivity?.longitude;
-  const selectedId = selectedActivity?.id;
 
   useEffect(() => {
     if (
@@ -81,12 +78,12 @@ function MapViewport({
         { duration: 0.6 },
       );
     } else {
-      map.setView(center, zoom, { animate: true });
+      map.setView([centerLatitude, centerLongitude], zoom, { animate: true });
     }
   }, [
     map,
-    center[0],
-    center[1],
+    centerLatitude,
+    centerLongitude,
     zoom,
     selectedId,
     selectedLatitude,
@@ -142,11 +139,7 @@ export default function ExploreMap({
               click: () => onSelectActivity(activity.id),
             }}
           >
-            <Popup
-              maxWidth={300}
-              minWidth={240}
-              autoPan
-            >
+            <Popup maxWidth={300} minWidth={240} autoPan>
               <div style={{ padding: "4px 2px" }}>
                 <span
                   style={{
@@ -210,20 +203,13 @@ export default function ExploreMap({
                     </div>
                   )}
 
-                  <div>
-                    🕒{" "}
-                    {new Date(activity.startsAt).toLocaleString()}
-                  </div>
+                  <div>🕒 {new Date(activity.startsAt).toLocaleString()}</div>
 
                   {typeof activity.availableSpots === "number" && (
-                    <div>
-                      👥 {activity.availableSpots} spots available
-                    </div>
+                    <div>👥 {activity.availableSpots} spots available</div>
                   )}
 
-                  <div>
-                    📏 {activity.distanceKm.toFixed(1)} km away
-                  </div>
+                  <div>📏 {activity.distanceKm.toFixed(1)} km away</div>
                 </div>
 
                 <button
