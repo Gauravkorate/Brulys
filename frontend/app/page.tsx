@@ -210,7 +210,7 @@ export default function Home() {
       {/* FEATURES SECTION: Explains the product to visitors. */}
       <section
         style={{
-          background: "#ffffff",
+          background: "#b89494",
           padding: "64px 24px 76px",
         }}
       >
@@ -296,6 +296,7 @@ export default function Home() {
         style={{
           maxWidth: 1120,
           margin: "0 auto",
+          background: "",
           padding: "64px 24px",
           textAlign: "center",
         }}
