@@ -15,9 +15,66 @@ export type ExploreMapProps = {
   onViewActivity: (id: string) => void;
 };
 
-function createActivityIcon(selected: boolean) {
+
+function getActivityEmoji(category: string): string {
+  const value = category.toLowerCase();
+
+  if (
+    /football|soccer|cricket|basketball|tennis|badminton|sport|fitness|gym|running|cycling/.test(value)
+  ) {
+    return "⚽";
+  }
+
+  if (/clubbing|club|nightlife|party|dj/.test(value)) {
+    return "🎉";
+  }
+
+  if (/trek|trekking|hiking|hike|mountain|trail|camping/.test(value)) {
+    return "🥾";
+  }
+
+  if (/movie|cinema|film/.test(value)) {
+    return "🎬";
+  }
+
+  if (/music|concert|singing|dance/.test(value)) {
+    return "🎵";
+  }
+
+  if (/coffee|cafe|café/.test(value)) {
+    return "☕";
+  }
+
+  if (/food|dining|restaurant|cooking/.test(value)) {
+    return "🍽️";
+  }
+
+  if (/photography|photograph|camera/.test(value)) {
+    return "📷";
+  }
+
+  if (/art|painting|craft/.test(value)) {
+    return "🎨";
+  }
+
+  if (/gaming|game|esports/.test(value)) {
+    return "🎮";
+  }
+
+  if (/travel|sightseeing|explore/.test(value)) {
+    return "🧭";
+  }
+
+  return "✨";
+}
+
+function createActivityIcon(
+  category: string,
+  selected: boolean,
+) {
   const color = selected ? "#243d30" : "#34786f";
   const border = selected ? "#dce5c7" : "#ffffff";
+  const emoji = getActivityEmoji(category);
 
   return L.divIcon({
     className: "brulys-activity-marker",
@@ -31,14 +88,16 @@ function createActivityIcon(selected: boolean) {
         background: ${color};
         border: 3px solid ${border};
         border-radius: 50% 50% 50% 8px;
+        box-sizing: border-box;
         transform: rotate(-45deg);
         box-shadow: 0 3px 10px rgba(0,0,0,0.25);
       ">
         <span style="
-          font-size: 20px;
+          font-size: 19px;
           line-height: 1;
           transform: rotate(45deg);
-        ">📍</span>
+          display: inline-block;
+        ">${emoji}</span>
       </div>
     `,
     iconSize: [42, 42],
@@ -46,6 +105,7 @@ function createActivityIcon(selected: boolean) {
     popupAnchor: [0, -38],
   });
 }
+
 
 function MapViewport({
   center,
