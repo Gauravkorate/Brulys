@@ -51,10 +51,7 @@ export default function ExplorePage() {
   const selectedActivity =
     activities.find((item) => item.id === selectedId) ?? null;
 
-  async function fetchActivities(
-    coords: Coordinates,
-    radius: number,
-  ) {
+  async function fetchActivities(coords: Coordinates) { {
     setLoading(true);
     setError("");
     setSelectedId(null);
