@@ -13,16 +13,7 @@ const ExploreMap = dynamic<ExploreMapProps>(
   {
     ssr: false,
     loading: () => (
-      <div
-        style={{
-          minHeight: 440,
-          display: "grid",
-          placeItems: "center",
-          borderRadius: 18,
-          background: "#e7ebe2",
-          color: "#536157",
-        }}
-      >
+      <div className="map-loading">
         Loading interactive map...
       </div>
     ),
@@ -33,16 +24,32 @@ const API =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
   "http://localhost:5000";
 
+const DEFAULT_RADIUS_KM = 25;
+
+type GeocodingResult = {
+  lat: string;
+  lon: string;
+  display_name: string;
+  name?: string;
+};
+
 export default function ExplorePage() {
   const router = useRouter();
 
   const [location, setLocation] = useState<Coordinates | null>(null);
-  const [radiusKm, setRadiusKm] = useState(25);
+  const [locationLabel, setLocationLabel] = useState("");
+  const [placeQuery, setPlaceQuery] = useState("");
+
+  const [radiusKm, setRadiusKm] = useState(DEFAULT_RADIUS_KM);
+  const [radiusOpen, setRadiusOpen] = useState(false);
+
   const [activities, setActivities] = useState<NearbyActivity[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [searchingPlace, setSearchingPlace] = useState(false);
+
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -69,7 +76,6 @@ export default function ExplorePage() {
         `${API}/api/activities/nearby?${params.toString()}`,
         {
           credentials: "include",
-          cache: "no-store",
         },
       );
 
@@ -88,11 +94,12 @@ export default function ExplorePage() {
 
       setNotice(
         fetchedActivities.length > 0
-          ? `${fetchedActivities.length} activities found within ${radius} km. Select a map pin to explore.`
-          : `No activities found within ${radius} km. Try increasing your radius.`,
+          ? `${fetchedActivities.length} activities found within ${radius} km of ${locationLabel || "your selected location"}.`
+          : `No activities found within ${radius} km. Try a larger radius or another location.`,
       );
     } catch (err) {
       setActivities([]);
+
       setError(
         err instanceof Error
           ? err.message
@@ -122,6 +129,8 @@ export default function ExplorePage() {
         };
 
         setLocation(coords);
+        setLocationLabel("your current location");
+        setPlaceQuery("");
         setLocating(false);
 
         void fetchActivities(coords, radiusKm);
@@ -147,12 +156,96 @@ export default function ExplorePage() {
     );
   }
 
-  function applyRadius() {
-    if (!location) {
-      setError("Please select your location first.");
+  async function searchPlace(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const query = placeQuery.trim();
+
+    if (!query) {
+      setError("Enter a city or area to search.");
       return;
     }
 
+    setSearchingPlace(true);
+    setError("");
+    setNotice("");
+    setSelectedId(null);
+
+    try {
+      // This request runs only when the user submits the search.
+      // It does not send requests while the user types.
+      const params = new URLSearchParams({
+        q: query,
+        format: "jsonv2",
+        limit: "1",
+      });
+
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/search?${params.toString()}`,
+        {
+          headers: {
+            Accept: "application/json",
+          },
+          referrerPolicy: "strict-origin-when-cross-origin",
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          "Location search is temporarily unavailable. Please try again.",
+        );
+      }
+
+      const results: GeocodingResult[] = await response.json();
+      const result = results[0];
+
+      if (!result) {
+        throw new Error(
+          "Location not found. Try a city name with its country, such as Mumbai, India.",
+        );
+      }
+
+      const coords: Coordinates = {
+        latitude: Number(result.lat),
+        longitude: Number(result.lon),
+      };
+
+      if (
+        !Number.isFinite(coords.latitude) ||
+        !Number.isFinite(coords.longitude) ||
+        coords.latitude < -90 ||
+        coords.latitude > 90 ||
+        coords.longitude < -180 ||
+        coords.longitude > 180
+      ) {
+        throw new Error("The selected location has invalid coordinates.");
+      }
+
+      const label =
+        result.name || result.display_name.split(",").slice(0, 2).join(",");
+
+      setLocation(coords);
+      setLocationLabel(label);
+
+      await fetchActivities(coords, radiusKm);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to search for that location",
+      );
+    } finally {
+      setSearchingPlace(false);
+    }
+  }
+
+  function applyRadius() {
+    if (!location) {
+      setError("Use your location or search for a city first.");
+      return;
+    }
+
+    setRadiusOpen(false);
     void fetchActivities(location, radiusKm);
   }
 
@@ -170,12 +263,12 @@ export default function ExplorePage() {
           box-sizing: border-box;
           background: #f5f6f2;
           color: #26352b;
-          padding: 32px 20px 48px;
+          padding: 28px 20px 40px;
         }
 
         .explore-container {
           width: 100%;
-          max-width: 1400px;
+          max-width: 1500px;
           margin: 0 auto;
         }
 
@@ -185,7 +278,7 @@ export default function ExplorePage() {
           justify-content: space-between;
           gap: 20px;
           flex-wrap: wrap;
-          margin-bottom: 24px;
+          margin-bottom: 20px;
         }
 
         .muted {
@@ -194,71 +287,54 @@ export default function ExplorePage() {
 
         .header-actions {
           display: flex;
+          justify-content: flex-end;
+          align-items: center;
           gap: 10px;
           flex-wrap: wrap;
         }
 
-        .location-button {
+        .action-button {
           display: inline-flex;
-          align-items: center;
           justify-content: center;
+          align-items: center;
+          gap: 7px;
           border: 0;
           border-radius: 999px;
           background: #34786f;
-          color: white;
-          padding: 12px 19px;
+          color: #ffffff;
+          padding: 11px 16px;
+          font-size: 14px;
           font-weight: 700;
           cursor: pointer;
+          white-space: nowrap;
         }
 
-        .location-button:disabled,
-        .update-button:disabled {
+        .action-button:disabled {
           opacity: 0.6;
-          cursor: not-allowed;
+          cursor: wait;
         }
 
-        .panel {
+        .radius-wrapper {
+          position: relative;
+        }
+
+        .radius-popover {
+          position: absolute;
+          top: calc(100% + 10px);
+          right: 0;
+          z-index: 1500;
+          width: 290px;
           box-sizing: border-box;
-          width: 100%;
-          min-width: 0;
-          padding: 20px;
-          background: white;
-          border: 1px solid #e3e9e4;
-          border-radius: 20px;
-          box-shadow: 0 5px 20px rgba(20, 40, 25, 0.04);
-        }
-
-        .map-toolbar {
-          display: flex;
-          align-items: flex-start;
-          justify-content: space-between;
-          gap: 24px;
-          flex-wrap: wrap;
-          margin-bottom: 18px;
-        }
-
-        .radius-control {
-          width: 100%;
-          max-width: 350px;
-          display: grid;
-          gap: 10px;
-        }
-
-        .radius-value {
-          display: inline-block;
-          min-width: 65px;
-          padding: 6px 10px;
-          box-sizing: border-box;
-          border-radius: 8px;
-          background: #e6eee4;
-          color: #345548;
-          text-align: center;
-          font-size: 14px;
-          font-weight: 800;
+          padding: 16px;
+          border: 1px solid #e0e5dc;
+          border-radius: 14px;
+          background: #ffffff;
+          box-shadow: 0 12px 35px rgba(20, 40, 25, 0.18);
         }
 
         .radius-slider {
           width: 100%;
+          margin: 14px 0;
           accent-color: #34786f;
           cursor: pointer;
         }
@@ -270,9 +346,64 @@ export default function ExplorePage() {
           font-size: 12px;
         }
 
+        .city-search {
+          display: flex;
+          gap: 10px;
+          align-items: center;
+          max-width: 680px;
+          margin-bottom: 18px;
+        }
+
+        .city-input {
+          min-width: 0;
+          flex: 1;
+          box-sizing: border-box;
+          padding: 12px 14px;
+          border: 1px solid #d9e0da;
+          border-radius: 10px;
+          background: #ffffff;
+          color: #26352b;
+          font: inherit;
+        }
+
+        .search-button {
+          border: 0;
+          border-radius: 10px;
+          padding: 12px 18px;
+          background: #345548;
+          color: #ffffff;
+          font-weight: 700;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+
+        .search-button:disabled {
+          opacity: 0.6;
+          cursor: wait;
+        }
+
+        .map-panel {
+          position: relative;
+          z-index: 1;
+          padding: 8px;
+          border: 1px solid #e3e9e4;
+          border-radius: 20px;
+          background: #ffffff;
+          box-shadow: 0 5px 20px rgba(20, 40, 25, 0.04);
+        }
+
+        .map-loading {
+          min-height: 440px;
+          display: grid;
+          place-items: center;
+          border-radius: 16px;
+          background: #e7ebe2;
+          color: #536157;
+        }
+
         .update-button {
           width: 100%;
-          padding: 11px 14px;
+          padding: 10px 12px;
           border: 0;
           border-radius: 9px;
           background: #345548;
@@ -281,57 +412,73 @@ export default function ExplorePage() {
           cursor: pointer;
         }
 
+        .update-button:disabled {
+          opacity: 0.55;
+          cursor: not-allowed;
+        }
+
         .error {
-          margin: 12px 0;
+          margin: 0 0 14px;
           padding: 12px 14px;
           color: #9f2929;
           background: #fff0f0;
-          border-radius: 12px;
+          border-radius: 10px;
+          line-height: 1.5;
         }
 
         .notice {
-          margin: 14px 0 0;
+          margin: 12px 6px 4px;
           color: #536b56;
-          font-size: 14px;
+          font-size: 13px;
           line-height: 1.6;
         }
 
-        .empty {
-          min-height: 130px;
-          display: grid;
-          place-items: center;
-          align-content: center;
-          text-align: center;
-          padding: 20px;
-          margin-top: 16px;
+        .attribution-note {
+          margin: 8px 4px 2px;
           color: #647067;
-          background: #f7f9f7;
-          border-radius: 14px;
+          font-size: 11px;
         }
 
-        @media (max-width: 600px) {
+        @media (max-width: 700px) {
           .explore-page {
-            padding: 22px 12px 32px;
+            padding: 20px 12px 30px;
           }
 
           .explore-header {
-            align-items: stretch;
+            align-items: flex-start;
           }
 
           .header-actions {
             width: 100%;
+            justify-content: flex-start;
           }
 
-          .location-button {
-            width: 100%;
+          .action-button {
+            flex: 1;
           }
 
-          .panel {
-            padding: 12px;
+          .radius-wrapper {
+            flex: 1;
           }
 
-          .radius-control {
+          .radius-popover {
+            right: 0;
+            width: min(290px, calc(100vw - 32px));
+          }
+
+          .city-search {
             max-width: none;
+          }
+        }
+
+        @media (max-width: 420px) {
+          .city-search {
+            align-items: stretch;
+            flex-direction: column;
+          }
+
+          .search-button {
+            width: 100%;
           }
         }
       `}</style>
@@ -342,7 +489,7 @@ export default function ExplorePage() {
             <h1
               style={{
                 margin: 0,
-                fontSize: "clamp(28px, 4vw, 38px)",
+                fontSize: "clamp(27px, 4vw, 38px)",
                 letterSpacing: "-1px",
               }}
             >
@@ -351,16 +498,29 @@ export default function ExplorePage() {
 
             <p
               className="muted"
-              style={{ margin: "9px 0 0", lineHeight: 1.7 }}
+              style={{ margin: "8px 0 0", lineHeight: 1.6 }}
             >
               Find people, discover experiences, and make plans together.
             </p>
+
+            {locationLabel && (
+              <p
+                style={{
+                  margin: "8px 0 0",
+                  color: "#34786f",
+                  fontSize: 13,
+                  fontWeight: 700,
+                }}
+              >
+                Showing activities near {locationLabel}
+              </p>
+            )}
           </div>
 
           <div className="header-actions">
             <button
               type="button"
-              className="location-button"
+              className="action-button"
               onClick={() => router.push("/host-dashboard")}
             >
               🏠 Host Dashboard
@@ -368,99 +528,119 @@ export default function ExplorePage() {
 
             <button
               type="button"
-              className="location-button"
+              className="action-button"
               onClick={useMyLocation}
-              disabled={locating || loading}
+              disabled={locating || loading || searchingPlace}
             >
-              {locating
-                ? "Finding your location..."
-                : "📍 Use my location"}
+              {locating ? "Finding..." : "📍 My location"}
             </button>
+
+            <div className="radius-wrapper">
+              <button
+                type="button"
+                className="action-button"
+                aria-expanded={radiusOpen}
+                aria-controls="radius-popover"
+                onClick={() => setRadiusOpen((open) => !open)}
+              >
+                Radius: {radiusKm} km {radiusOpen ? "▴" : "▾"}
+              </button>
+
+              {radiusOpen && (
+                <div
+                  id="radius-popover"
+                  className="radius-popover"
+                  role="group"
+                  aria-label="Search radius settings"
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                    }}
+                  >
+                    <label
+                      htmlFor="radius-slider"
+                      style={{ fontWeight: 700, fontSize: 14 }}
+                    >
+                      Search radius
+                    </label>
+
+                    <strong
+                      style={{
+                        borderRadius: 8,
+                        padding: "5px 8px",
+                        background: "#e6eee4",
+                        color: "#345548",
+                      }}
+                    >
+                      {radiusKm} km
+                    </strong>
+                  </div>
+
+                  <input
+                    id="radius-slider"
+                    className="radius-slider"
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={radiusKm}
+                    onChange={(event) => {
+                      setRadiusKm(Number(event.target.value));
+                    }}
+                  />
+
+                  <div className="radius-labels">
+                    <span>0 km</span>
+                    <span>50 km</span>
+                    <span>100 km</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="update-button"
+                    style={{ marginTop: 14 }}
+                    onClick={applyRadius}
+                    disabled={!location || loading || locating || searchingPlace}
+                  >
+                    {loading ? "Updating..." : "Apply radius"}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
-        <section className="panel">
-          <div className="map-toolbar">
-            <div>
-              <h2
-                style={{
-                  margin: 0,
-                  fontSize: 22,
-                  fontWeight: 750,
-                }}
-              >
-                Discover on the map
-              </h2>
+        <form className="city-search" onSubmit={searchPlace}>
+          <input
+            className="city-input"
+            type="search"
+            value={placeQuery}
+            onChange={(event) => setPlaceQuery(event.target.value)}
+            placeholder="Enter city or area (e.g. Mumbai, India)"
+            aria-label="Search activities by city or area"
+            maxLength={150}
+          />
 
-              <p
-                className="muted"
-                style={{
-                  fontSize: 14,
-                  lineHeight: 1.6,
-                  margin: "6px 0 0",
-                }}
-              >
-                Select a location pin to preview an activity and review its host.
-              </p>
-            </div>
+          <button
+            type="submit"
+            className="search-button"
+            disabled={searchingPlace || loading || locating}
+          >
+            {searchingPlace ? "Searching..." : "Search location"}
+          </button>
+        </form>
 
-            <div className="radius-control">
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 12,
-                }}
-              >
-                <label
-                  htmlFor="radius-slider"
-                  style={{ fontSize: 14, fontWeight: 600 }}
-                >
-                  Search radius
-                </label>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
 
-                <span className="radius-value">{radiusKm} km</span>
-              </div>
-
-              <input
-                id="radius-slider"
-                className="radius-slider"
-                type="range"
-                min={0}
-                max={100}
-                step={1}
-                value={radiusKm}
-                onChange={(event) => {
-                  setRadiusKm(Number(event.target.value));
-                  setSelectedId(null);
-                }}
-                aria-label="Search radius in kilometers"
-              />
-
-              <div className="radius-labels">
-                <span>0 km</span>
-                <span>50 km</span>
-                <span>100 km</span>
-              </div>
-
-              <button
-                type="button"
-                className="update-button"
-                onClick={applyRadius}
-                disabled={!location || loading || locating}
-              >
-                {loading ? "Updating map..." : "Update Map"}
-              </button>
-            </div>
-          </div>
-
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-
+        <section className="map-panel" aria-label="Activity map">
           <ExploreMap
             activities={activities}
             center={mapCenter}
@@ -471,40 +651,31 @@ export default function ExplorePage() {
               router.push(`/activity/${encodeURIComponent(id)}`)
             }
           />
-
-          {loading && (
-            <p className="notice" role="status">
-              Finding activities within {radiusKm} km...
-            </p>
-          )}
-
-          {!location && !loading && (
-            <div className="empty">
-              <div style={{ fontSize: 30 }}>📍</div>
-              <strong>Discover activities around you</strong>
-              <p style={{ margin: "8px 0 0", fontSize: 14, lineHeight: 1.7 }}>
-                Select Use my location to center the map and load activities
-                near your current area.
-              </p>
-            </div>
-          )}
-
-          {location && !loading && activities.length === 0 && !error && (
-            <div className="empty">
-              <div style={{ fontSize: 30 }}>🧭</div>
-              <strong>No activities found here yet</strong>
-              <p style={{ margin: "8px 0 0", fontSize: 14 }}>
-                Try increasing the search radius.
-              </p>
-            </div>
-          )}
-
-          {notice && location && !loading && activities.length > 0 && (
-            <p className="notice" role="status">
-              {notice}
-            </p>
-          )}
         </section>
+
+        {loading && (
+          <p className="notice" role="status">
+            Finding activities within {radiusKm} km...
+          </p>
+        )}
+
+        {notice && !loading && (
+          <p className="notice" role="status">
+            {notice}
+          </p>
+        )}
+
+        <p className="attribution-note">
+          Place search by{" "}
+          <a
+            href="https://www.openstreetmap.org/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            OpenStreetMap
+          </a>
+          . Map data © OpenStreetMap contributors.
+        </p>
       </div>
     </main>
   );
