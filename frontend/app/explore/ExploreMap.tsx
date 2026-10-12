@@ -47,51 +47,30 @@ function createActivityIcon(selected: boolean) {
   });
 }
 
+
 function MapViewport({
   center,
   zoom,
-  selectedActivity,
 }: {
   center: [number, number];
   zoom: number;
-  selectedActivity: NearbyActivity | null;
 }) {
   const map = useMap();
 
-  // Extract stable primitive values from the coordinate array.
   const centerLatitude = center[0];
   const centerLongitude = center[1];
 
-  const selectedId = selectedActivity?.id;
-  const selectedLatitude = selectedActivity?.latitude;
-  const selectedLongitude = selectedActivity?.longitude;
-
   useEffect(() => {
-    if (
-      selectedId &&
-      selectedLatitude !== undefined &&
-      selectedLongitude !== undefined
-    ) {
-      map.flyTo(
-        [selectedLatitude, selectedLongitude],
-        Math.max(map.getZoom(), 14),
-        { duration: 0.6 },
-      );
-    } else {
-      map.setView([centerLatitude, centerLongitude], zoom, { animate: true });
-    }
-  }, [
-    map,
-    centerLatitude,
-    centerLongitude,
-    zoom,
-    selectedId,
-    selectedLatitude,
-    selectedLongitude,
-  ]);
+    map.setView(
+      [centerLatitude, centerLongitude],
+      zoom,
+      { animate: true },
+    );
+  }, [map, centerLatitude, centerLongitude, zoom]);
 
   return null;
 }
+
 
 export default function ExploreMap({
   activities,
