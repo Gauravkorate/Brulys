@@ -190,6 +190,8 @@ model Connection {
   userA User @relation("ConnectionUserA", fields: [userAId], references: [id], onDelete: Cascade)
   userB User @relation("ConnectionUserB", fields: [userBId], references: [id], onDelete: Cascade)
 
+  messages ChatMessage[]
+
   @@unique([userAId, userBId])
   @@index([userAId, createdAt])
   @@index([userBId, createdAt])
@@ -247,5 +249,22 @@ model SafetyReport {
   @@index([activityId])
   @@index([status, createdAt])
 }
+
+
+model ChatMessage {
+  id           String   @id @default(cuid())
+  connectionId String
+  senderId     String
+  body         String
+  createdAt    DateTime @default(now())
+  readAt       DateTime?
+
+  connection Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  sender     User       @relation("ChatMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([connectionId, createdAt])
+  @@index([senderId, createdAt])
+}
+
 
 
