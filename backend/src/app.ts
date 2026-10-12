@@ -8,6 +8,7 @@ import authRoutes from "./modules/auth/auth.routes.js";
 import connectionsRouter from "./modules/connections/connections.routes.js";
 import notificationsRouter from "./modules/notifications/notifications.routes.js";
 import safetyRouter from "./modules/safety/safety.routes.js";
+import chatRouter from "./modules/chat/chat.routes.js";
 const app = express();
 
 app.use(cors({
