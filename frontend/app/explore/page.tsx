@@ -52,7 +52,10 @@ export default function ExplorePage() {
   const selectedActivity =
     activities.find((item) => item.id === selectedId) ?? null;
 
-  async function fetchActivities(coords: Coordinates) { {
+  async function fetchActivities(
+  coords: Coordinates,
+  radius: number,
+) {{
     setLoading(true);
     setError("");
     setSelectedId(null);
@@ -61,7 +64,7 @@ export default function ExplorePage() {
       const params = new URLSearchParams({
   latitude: String(coords.latitude),
   longitude: String(coords.longitude),
-  radiusKm: String(DEFAULT_SEARCH_RADIUS_KM),
+  radiusKm: String(radius),
 });
 
       const response = await fetch(
