@@ -40,7 +40,7 @@ export default function ExplorePage() {
 
   const [location, setLocation] = useState<Coordinates | null>(null);
   const [activities, setActivities] = useState<NearbyActivity[]>([]);
-  const [radiusKm, setRadiusKm] = useState(25);
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
