@@ -47,7 +47,6 @@ function createActivityIcon(selected: boolean) {
   });
 }
 
-
 function MapViewport({
   center,
   zoom,
@@ -61,16 +60,11 @@ function MapViewport({
   const centerLongitude = center[1];
 
   useEffect(() => {
-    map.setView(
-      [centerLatitude, centerLongitude],
-      zoom,
-      { animate: true },
-    );
+    map.setView([centerLatitude, centerLongitude], zoom, { animate: true });
   }, [map, centerLatitude, centerLongitude, zoom]);
 
   return null;
 }
-
 
 export default function ExploreMap({
   activities,
@@ -100,11 +94,7 @@ export default function ExploreMap({
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
-      <MapViewport
-        center={center}
-        zoom={zoom}
-        selectedActivity={selectedActivity}
-      />
+      <MapViewport center={center} zoom={zoom} />
 
       {activities.map((activity) => {
         const selected = selectedActivity?.id === activity.id;
