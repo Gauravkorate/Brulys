@@ -157,6 +157,15 @@ export default function ExplorePage() {
     }
   }
 
+  function applyRadius() {
+  if (!location) {
+    setError("Please select your location first.");
+    return;
+  }
+
+  void fetchActivities(location, radiusKm);
+}
+
   const mapCenter: [number, number] = location
     ? [location.latitude, location.longitude]
     : [20, 0];
