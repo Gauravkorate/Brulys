@@ -108,7 +108,14 @@ export default function ExploreMap({
               click: () => onSelectActivity(activity.id),
             }}
           >
-            <Popup maxWidth={300} minWidth={240} autoPan>
+            <Popup
+              maxWidth={320}
+              minWidth={260}
+              maxHeight={280}
+              autoPan
+              keepInView
+              autoPanPadding={[30, 100]}
+            >
               <div style={{ padding: "4px 2px" }}>
                 <span
                   style={{
