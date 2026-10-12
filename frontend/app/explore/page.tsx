@@ -33,15 +33,12 @@ const API =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
   "http://localhost:5000";
 
-
-
 export default function ExplorePage() {
   const router = useRouter();
 
   const [location, setLocation] = useState<Coordinates | null>(null);
   const [radiusKm, setRadiusKm] = useState(25);
   const [activities, setActivities] = useState<NearbyActivity[]>([]);
-
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
@@ -50,26 +47,30 @@ export default function ExplorePage() {
   const [notice, setNotice] = useState("");
 
   const selectedActivity =
-    activities.find((item) => item.id === selectedId) ?? null;
+    activities.find((activity) => activity.id === selectedId) ?? null;
 
   async function fetchActivities(
-  coords: Coordinates,
-  radius: number,
-) {{
+    coords: Coordinates,
+    radius: number,
+  ) {
     setLoading(true);
     setError("");
+    setNotice("");
     setSelectedId(null);
 
     try {
       const params = new URLSearchParams({
-  latitude: String(coords.latitude),
-  longitude: String(coords.longitude),
-  radiusKm: String(radius),
-});
+        latitude: String(coords.latitude),
+        longitude: String(coords.longitude),
+        radiusKm: String(radius),
+      });
 
       const response = await fetch(
         `${API}/api/activities/nearby?${params.toString()}`,
-        { credentials: "include" },
+        {
+          credentials: "include",
+          cache: "no-store",
+        },
       );
 
       const data = await response.json();
@@ -87,13 +88,11 @@ export default function ExplorePage() {
 
       setNotice(
         fetchedActivities.length > 0
-          ? `${fetchedActivities.length} activities found in this area. Select a map pin to explore.`
-          : "No activities found in this area. Try a larger radius or another location.",
+          ? `${fetchedActivities.length} activities found within ${radius} km. Select a map pin to explore.`
+          : `No activities found within ${radius} km. Try increasing your radius.`,
       );
     } catch (err) {
       setActivities([]);
-      setNotice("");
-
       setError(
         err instanceof Error
           ? err.message
@@ -148,23 +147,14 @@ export default function ExplorePage() {
     );
   }
 
-  function changeRadius(value: number) {
-    setRadiusKm(value);
-    setSelectedId(null);
-
-    if (location) {
-      void fetchActivities(location, value);
-    }
-  }
-
   function applyRadius() {
-  if (!location) {
-    setError("Please select your location first.");
-    return;
-  }
+    if (!location) {
+      setError("Please select your location first.");
+      return;
+    }
 
-  void fetchActivities(location, radiusKm);
-}
+    void fetchActivities(location, radiusKm);
+  }
 
   const mapCenter: [number, number] = location
     ? [location.latitude, location.longitude]
@@ -202,6 +192,12 @@ export default function ExplorePage() {
           color: #647067;
         }
 
+        .header-actions {
+          display: flex;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+
         .location-button {
           display: inline-flex;
           align-items: center;
@@ -215,16 +211,17 @@ export default function ExplorePage() {
           cursor: pointer;
         }
 
-        .location-button:disabled {
-          opacity: 0.65;
-          cursor: wait;
+        .location-button:disabled,
+        .update-button:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
         }
 
         .panel {
           box-sizing: border-box;
           width: 100%;
           min-width: 0;
-          padding: 18px;
+          padding: 20px;
           background: white;
           border: 1px solid #e3e9e4;
           border-radius: 20px;
@@ -233,19 +230,55 @@ export default function ExplorePage() {
 
         .map-toolbar {
           display: flex;
-          align-items: center;
+          align-items: flex-start;
           justify-content: space-between;
-          gap: 14px;
+          gap: 24px;
           flex-wrap: wrap;
-          margin-bottom: 16px;
+          margin-bottom: 18px;
         }
 
-        .radius-select {
-          border: 1px solid #d9e0da;
-          background: white;
-          border-radius: 10px;
-          padding: 10px;
-          color: #26352b;
+        .radius-control {
+          width: 100%;
+          max-width: 350px;
+          display: grid;
+          gap: 10px;
+        }
+
+        .radius-value {
+          display: inline-block;
+          min-width: 65px;
+          padding: 6px 10px;
+          box-sizing: border-box;
+          border-radius: 8px;
+          background: #e6eee4;
+          color: #345548;
+          text-align: center;
+          font-size: 14px;
+          font-weight: 800;
+        }
+
+        .radius-slider {
+          width: 100%;
+          accent-color: #34786f;
+          cursor: pointer;
+        }
+
+        .radius-labels {
+          display: flex;
+          justify-content: space-between;
+          color: #647067;
+          font-size: 12px;
+        }
+
+        .update-button {
+          width: 100%;
+          padding: 11px 14px;
+          border: 0;
+          border-radius: 9px;
+          background: #345548;
+          color: white;
+          font-weight: 700;
+          cursor: pointer;
         }
 
         .error {
@@ -260,6 +293,7 @@ export default function ExplorePage() {
           margin: 14px 0 0;
           color: #536b56;
           font-size: 14px;
+          line-height: 1.6;
         }
 
         .empty {
@@ -269,10 +303,10 @@ export default function ExplorePage() {
           align-content: center;
           text-align: center;
           padding: 20px;
+          margin-top: 16px;
           color: #647067;
           background: #f7f9f7;
           border-radius: 14px;
-          margin-top: 16px;
         }
 
         @media (max-width: 600px) {
@@ -293,7 +327,11 @@ export default function ExplorePage() {
           }
 
           .panel {
-            padding: 10px;
+            padding: 12px;
+          }
+
+          .radius-control {
+            max-width: none;
           }
         }
       `}</style>
@@ -319,14 +357,7 @@ export default function ExplorePage() {
             </p>
           </div>
 
-          <div
-            className="header-actions"
-            style={{
-              display: "flex",
-              gap: 10,
-              flexWrap: "wrap",
-            }}
-          >
+          <div className="header-actions">
             <button
               type="button"
               className="location-button"
@@ -373,123 +404,56 @@ export default function ExplorePage() {
               </p>
             </div>
 
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 9,
-                fontSize: 14,
-                fontWeight: 600,
-              }}
-            >
-              Search radius
-              <select
-                className="radius-select"
-                value={radiusKm}
-                onChange={(event) =>
-                  changeRadius(Number(event.target.value))
-                }
+            <div className="radius-control">
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                }}
               >
-                {radii.map((radius) => (
-                  <option key={radius} value={radius}>
-                    {radius} km
-                  </option>
-                ))}
-              </select>
-            </label>
+                <label
+                  htmlFor="radius-slider"
+                  style={{ fontSize: 14, fontWeight: 600 }}
+                >
+                  Search radius
+                </label>
+
+                <span className="radius-value">{radiusKm} km</span>
+              </div>
+
+              <input
+                id="radius-slider"
+                className="radius-slider"
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={radiusKm}
+                onChange={(event) => {
+                  setRadiusKm(Number(event.target.value));
+                  setSelectedId(null);
+                }}
+                aria-label="Search radius in kilometers"
+              />
+
+              <div className="radius-labels">
+                <span>0 km</span>
+                <span>50 km</span>
+                <span>100 km</span>
+              </div>
+
+              <button
+                type="button"
+                className="update-button"
+                onClick={applyRadius}
+                disabled={!location || loading || locating}
+              >
+                {loading ? "Updating map..." : "Update Map"}
+              </button>
+            </div>
           </div>
-          
-<div
-  style={{
-    minWidth: 240,
-    maxWidth: 350,
-    width: "100%",
-    display: "grid",
-    gap: 10,
-  }}
->
-  <div
-    style={{
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      gap: 12,
-    }}
-  >
-    <label
-      htmlFor="radius-slider"
-      style={{ fontSize: 14, fontWeight: 600 }}
-    >
-      Search radius
-    </label>
-
-    <span
-      style={{
-        background: "#e6eee4",
-        color: "#345548",
-        borderRadius: 8,
-        padding: "6px 10px",
-        fontSize: 14,
-        fontWeight: 800,
-        minWidth: 65,
-        textAlign: "center",
-      }}
-    >
-      {radiusKm} km
-    </span>
-  </div>
-
-  <input
-    id="radius-slider"
-    type="range"
-    min={0}
-    max={100}
-    step={1}
-    value={radiusKm}
-    onChange={(event) => {
-      setRadiusKm(Number(event.target.value));
-      setSelectedId(null);
-    }}
-    aria-label="Search radius in kilometers"
-    style={{
-      width: "100%",
-      accentColor: "#34786f",
-      cursor: "pointer",
-    }}
-  />
-
-  <div
-    style={{
-      display: "flex",
-      justifyContent: "space-between",
-      color: "#647067",
-      fontSize: 12,
-    }}
-  >
-    <span>0 km</span>
-    <span>50 km</span>
-    <span>100 km</span>
-  </div>
-
-  <button
-    type="button"
-    onClick={applyRadius}
-    disabled={!location || loading || locating}
-    style={{
-      border: 0,
-      borderRadius: 9,
-      padding: "11px 14px",
-      background: "#345548",
-      color: "#ffffff",
-      fontWeight: 700,
-      cursor: !location || loading || locating ? "not-allowed" : "pointer",
-      opacity: !location || loading || locating ? 0.6 : 1,
-    }}
-  >
-    {loading ? "Updating map..." : "Update Map"}
-  </button>
-</div>
-
 
           {error && (
             <p className="error" role="alert">
@@ -510,7 +474,7 @@ export default function ExplorePage() {
 
           {loading && (
             <p className="notice" role="status">
-              Finding activities in this area...
+              Finding activities within {radiusKm} km...
             </p>
           )}
 
