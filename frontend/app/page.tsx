@@ -296,7 +296,6 @@ export default function Home() {
         style={{
           maxWidth: 1120,
           margin: "0 auto",
-          background: "",
           padding: "64px 24px",
           textAlign: "center",
         }}
@@ -338,7 +337,8 @@ export default function Home() {
           borderTop: "1px solid #e5e7eb",
           padding: 22,
           textAlign: "center",
-          color: "#64748b",
+          background:"#f2f3ed",
+          color: "#000000",
           fontSize: 14,
         }}
       >
