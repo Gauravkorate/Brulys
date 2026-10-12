@@ -163,7 +163,7 @@ export default function ExploreMap({
           <Marker
             key={activity.id}
             position={[activity.latitude, activity.longitude]}
-            icon={createActivityIcon(selected)}
+            icon={createActivityIcon(activity.category, selected)}
             eventHandlers={{
               click: () => onSelectActivity(activity.id),
             }}
