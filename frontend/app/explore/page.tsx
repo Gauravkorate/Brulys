@@ -398,6 +398,98 @@ export default function ExplorePage() {
               </select>
             </label>
           </div>
+          
+<div
+  style={{
+    minWidth: 240,
+    maxWidth: 350,
+    width: "100%",
+    display: "grid",
+    gap: 10,
+  }}
+>
+  <div
+    style={{
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: 12,
+    }}
+  >
+    <label
+      htmlFor="radius-slider"
+      style={{ fontSize: 14, fontWeight: 600 }}
+    >
+      Search radius
+    </label>
+
+    <span
+      style={{
+        background: "#e6eee4",
+        color: "#345548",
+        borderRadius: 8,
+        padding: "6px 10px",
+        fontSize: 14,
+        fontWeight: 800,
+        minWidth: 65,
+        textAlign: "center",
+      }}
+    >
+      {radiusKm} km
+    </span>
+  </div>
+
+  <input
+    id="radius-slider"
+    type="range"
+    min={0}
+    max={100}
+    step={1}
+    value={radiusKm}
+    onChange={(event) => {
+      setRadiusKm(Number(event.target.value));
+      setSelectedId(null);
+    }}
+    aria-label="Search radius in kilometers"
+    style={{
+      width: "100%",
+      accentColor: "#34786f",
+      cursor: "pointer",
+    }}
+  />
+
+  <div
+    style={{
+      display: "flex",
+      justifyContent: "space-between",
+      color: "#647067",
+      fontSize: 12,
+    }}
+  >
+    <span>0 km</span>
+    <span>50 km</span>
+    <span>100 km</span>
+  </div>
+
+  <button
+    type="button"
+    onClick={applyRadius}
+    disabled={!location || loading || locating}
+    style={{
+      border: 0,
+      borderRadius: 9,
+      padding: "11px 14px",
+      background: "#345548",
+      color: "#ffffff",
+      fontWeight: 700,
+      cursor: !location || loading || locating ? "not-allowed" : "pointer",
+      opacity: !location || loading || locating ? 0.6 : 1,
+    }}
+  >
+    {loading ? "Updating map..." : "Update Map"}
+  </button>
+</div>
+
 
           {error && (
             <p className="error" role="alert">
