@@ -33,7 +33,7 @@ const API =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
   "http://localhost:5000";
 
-const radii = [5, 10, 25, 50, 100];
+
 
 export default function ExplorePage() {
   const router = useRouter();
