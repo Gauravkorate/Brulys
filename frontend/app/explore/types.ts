@@ -1,3 +1,4 @@
+
 export type Coordinates = {
   latitude: number;
   longitude: number;
@@ -18,4 +19,8 @@ export type NearbyActivity = {
   distanceKm: number;
   hostName: string;
   joinRequestCount: number;
+
+  // Optional fields if returned by the nearby-activities API.
+  venueName?: string | null;
+  availableSpots?: number;
 };
