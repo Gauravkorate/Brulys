@@ -28,7 +28,7 @@ blocksReceived UserBlock[] @relation("UserBlocked")
 
 reportsSubmitted SafetyReport[] @relation("ReportReporter")
 reportsAgainstUser SafetyReport[] @relation("ReportTargetUser")
-
+sentChatMessages ChatMessage[] @relation("ChatMessageSender")
 
   profile Profile?
 userLocation UserLocation?
