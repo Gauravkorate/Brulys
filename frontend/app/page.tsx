@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 
 // Each object describes one feature card shown on the page.
@@ -29,8 +28,8 @@ export default function Home() {
     <main
       style={{
         flex: 1,
-        background: "#f8fafc",
-        color: "#172033",
+        background: "#adb299",
+        color: "#292d24",
       }}
     >
       {/* HERO SECTION: The first section visitors see. */}
@@ -84,9 +83,8 @@ export default function Home() {
               marginBottom: 28,
             }}
           >
-            Find activities, meet people who share your interests,
-            and turn everyday plans into memorable experiences
-            with Brulys.
+            Find activities, meet people who share your interests, and turn
+            everyday plans into memorable experiences with Brulys.
           </p>
 
           {/* Primary and secondary calls to action. */}
@@ -202,9 +200,7 @@ export default function Home() {
                 <span style={{ fontSize: 25 }} aria-hidden="true">
                   {idea.emoji}
                 </span>
-                <span style={{ fontWeight: 600 }}>
-                  {idea.title}
-                </span>
+                <span style={{ fontWeight: 600 }}>{idea.title}</span>
               </div>
             ))}
           </div>
@@ -248,8 +244,8 @@ export default function Home() {
               marginBottom: 32,
             }}
           >
-            Great connections often begin with something simple:
-            a shared interest, a new activity, or a plan made together.
+            Great connections often begin with something simple: a shared
+            interest, a new activity, or a plan made together.
           </p>
 
           <div
@@ -284,7 +280,9 @@ export default function Home() {
                   {feature.title}
                 </h3>
 
-                <p style={{ color: "#64748b", lineHeight: 1.8, marginBottom: 0 }}>
+                <p
+                  style={{ color: "#64748b", lineHeight: 1.8, marginBottom: 0 }}
+                >
                   {feature.description}
                 </p>
               </article>
