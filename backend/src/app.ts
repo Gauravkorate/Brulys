@@ -1,12 +1,7 @@
-
 import "dotenv/config";
 
 import express from "express";
-import type {
-  ErrorRequestHandler,
-  Request,
-  Response,
-} from "express";
+import type { ErrorRequestHandler, Request, Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
@@ -26,8 +21,7 @@ const app = express();
 // Configure the allowed frontend origins.
 // In production, set FRONTEND_ORIGINS to your real frontend origin(s),
 // separated by commas.
-const defaultOrigins =
-  "http://localhost:3000,http://127.0.0.1:3000";
+const defaultOrigins = "http://localhost:3000,http://127.0.0.1:3000";
 
 const allowedOrigins = new Set(
   (process.env.FRONTEND_ORIGINS || defaultOrigins)
@@ -71,11 +65,7 @@ app.use(
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: [
-      "Content-Type",
-      "X-CSRF-Token",
-      "X-Requested-With",
-    ],
+    allowedHeaders: ["Content-Type", "X-CSRF-Token", "X-Requested-With"],
     maxAge: 600,
   }),
 );
@@ -165,14 +155,9 @@ app.use("/api/signup/verify-otp", otpLimiter);
 // Limit POST /api/signup without also counting OTP requests
 // against the signup-creation limit.
 app.use("/api/signup", (req, res, next) => {
-  const pathname = req.originalUrl
-    .split("?")[0]
-    .replace(/\/+$/, "");
+  const pathname = (req.originalUrl.split("?")[0] ?? "").replace(/\/+$/, "");
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/signup"
-  ) {
+  if (req.method === "POST" && pathname === "/api/signup") {
     return signupLimiter(req, res, next);
   }
 
@@ -212,12 +197,7 @@ app.use("/api", (_req, res) => {
 
 // Central error handler. Do not return stack traces, SQL messages,
 // or internal exception details to the browser.
-const errorHandler: ErrorRequestHandler = (
-  error,
-  _req,
-  res,
-  _next,
-) => {
+const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   const details = error as {
     name?: unknown;
     message?: unknown;
@@ -227,9 +207,7 @@ const errorHandler: ErrorRequestHandler = (
   };
 
   const errorMessage =
-    typeof details.message === "string"
-      ? details.message
-      : "";
+    typeof details.message === "string" ? details.message : "";
 
   if (errorMessage === "CORS origin rejected") {
     return res.status(403).json({
