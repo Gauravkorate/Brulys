@@ -3,7 +3,7 @@ import type { RequestHandler, Response } from "express";
 import { z } from "zod";
 
 type ValidationIssue = {
-  path: readonly (string | number)[];
+  path: readonly PropertyKey[];
   message: string;
 };
 
