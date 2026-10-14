@@ -39,7 +39,7 @@ router.post(
 router.get(
   "/nearby",
   validateQuery(nearbyActivitiesQuerySchema),
-  nearbyActivitiesController
+  nearbyActivitiesController,
 );
 
 // Withdraw a join request.
