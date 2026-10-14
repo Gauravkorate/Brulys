@@ -7,21 +7,18 @@ import {
 } from "./auth.controller.js";
 
 import { requireAuth } from "../middleware/auth.js";
+import { validateBody } from "../middleware/validate.js";
+import { loginBodySchema } from "../validation/auth.schemas.js";
 
 const router = Router();
 
-router.post("/login", loginController);
+// Validate login credentials before checking authentication.
+router.post("/login", validateBody(loginBodySchema), loginController);
 
-router.get(
-  "/me",
-  requireAuth,
-  meController
-);
+// Return the currently authenticated user.
+router.get("/me", requireAuth, meController);
 
-router.post(
-  "/logout",
-  requireAuth,
-  logoutController
-);
+// End the authenticated user's session.
+router.post("/logout", requireAuth, logoutController);
 
 export default router;
