@@ -2,6 +2,8 @@
 import { Router } from "express";
 
 import { requireAuth } from "../middleware/auth.js";
+import { validateBody } from "../middleware/validate.js";
+
 import { createProfileController } from "./profile.controller.js";
 
 import {
@@ -14,14 +16,29 @@ import {
   updateNotificationPreference,
 } from "./profile-notification.controller.js";
 
+import {
+  profileLocationBodySchema,
+  notificationPreferenceBodySchema,
+} from "../validation/profile.schemas.js";
+
 const router = Router();
 
 router.post("/", requireAuth, createProfileController);
 
 router.get("/location", requireAuth, getProfileLocation);
-router.post("/location", requireAuth, updateProfileLocation);
+router.post(
+  "/location",
+  requireAuth,
+  validateBody(profileLocationBodySchema),
+  updateProfileLocation
+);
 
 router.get("/notifications", requireAuth, getNotificationPreference);
-router.post("/notifications", requireAuth, updateNotificationPreference);
+router.post(
+  "/notifications",
+  requireAuth,
+  validateBody(notificationPreferenceBodySchema),
+  updateNotificationPreference
+);
 
 export default router;
