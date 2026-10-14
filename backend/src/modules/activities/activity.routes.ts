@@ -36,7 +36,11 @@ router.post(
 );
 
 // Nearby search will receive its own query validation next.
-router.get("/nearby", nearbyActivitiesController);
+router.get(
+  "/nearby",
+  validateQuery(nearbyActivitiesQuerySchema),
+  nearbyActivitiesController
+);
 
 // Withdraw a join request.
 router.delete(
