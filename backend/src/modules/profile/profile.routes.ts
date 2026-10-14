@@ -5,6 +5,8 @@ import { requireAuth } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
 
 import { createProfileController } from "./profile.controller.js";
+import { validateBody } from "../middleware/validate.js";
+import { profileCreateBodySchema } from "../validation/profile-create.schemas.js";
 
 import {
   getProfileLocation,
