@@ -677,9 +677,35 @@ export default function Profile() {
 
         <br />
 
-        <button type="submit" disabled={loading}>
-          {loading ? "Saving Profile..." : "Create Profile"}
-        </button>
+        <div className="wizard-actions">
+          {step > 1 && (
+            <button
+              type="button"
+              className="wizard-back"
+              onClick={previousStep}
+              disabled={loading}
+            >
+              Back
+            </button>
+          )}
+
+          {step < 4 ? (
+            <button type="button" className="wizard-next" onClick={nextStep}>
+              Continue
+              <span aria-hidden="true"> →</span>
+            </button>
+          ) : (
+            <button type="submit" className="wizard-next" disabled={loading}>
+              {loading ? "Creating profile..." : "Create Profile"}
+            </button>
+          )}
+        </div>
+
+        {message && (
+          <p role="status" aria-live="polite" className="wizard-message">
+            {message}
+          </p>
+        )}
 
         {message && <p>{message}</p>}
         <section
