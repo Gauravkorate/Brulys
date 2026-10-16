@@ -4,14 +4,10 @@ import { prisma } from "../../lib/prisma.js";
 
 export const SESSION_COOKIE = "brulys_session";
 
-export const SESSION_DURATION_MS =
-  30 * 24 * 60 * 60 * 1000;
+export const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
 
 function hashToken(token: string) {
-  return crypto
-    .createHash("sha256")
-    .update(token)
-    .digest("hex");
+  return crypto.createHash("sha256").update(token).digest("hex");
 }
 
 export async function createSession(userId: string) {
@@ -21,22 +17,17 @@ export async function createSession(userId: string) {
     data: {
       userId,
       tokenHash: hashToken(token),
-      expiresAt: new Date(
-        Date.now() + SESSION_DURATION_MS
-      ),
+      expiresAt: new Date(Date.now() + SESSION_DURATION_MS),
     },
   });
 
   return token;
 }
 
-export async function loginUser(
-  email: string,
-  password: string
-) {
+export async function loginUser(email: string, password: string) {
   const user = await prisma.user.findUnique({
     where: {
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
     },
   });
 
@@ -44,10 +35,7 @@ export async function loginUser(
     throw new Error("Invalid email or password");
   }
 
-  const passwordValid = await bcrypt.compare(
-    password,
-    user.passwordHash
-  );
+  const passwordValid = await bcrypt.compare(password, user.passwordHash);
 
   if (!passwordValid) {
     throw new Error("Invalid email or password");
@@ -69,9 +57,7 @@ export async function loginUser(
   };
 }
 
-export async function getAuthenticatedUser(
-  sessionToken: string
-) {
+export async function getAuthenticatedUser(sessionToken: string) {
   const tokenHash = hashToken(sessionToken);
 
   const session = await prisma.authSession.findUnique({
@@ -109,9 +95,7 @@ export async function getAuthenticatedUser(
   return session.user;
 }
 
-export async function revokeSession(
-  sessionToken: string
-) {
+export async function revokeSession(sessionToken: string) {
   const tokenHash = hashToken(sessionToken);
 
   await prisma.authSession.updateMany({
