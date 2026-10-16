@@ -1,4 +1,3 @@
-
 "use client";
 
 import dynamic from "next/dynamic";
@@ -8,17 +7,10 @@ import { useRouter } from "next/navigation";
 import type { Coordinates, NearbyActivity } from "./types";
 import type { ExploreMapProps } from "./ExploreMap";
 
-const ExploreMap = dynamic<ExploreMapProps>(
-  () => import("./ExploreMap"),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="map-loading">
-        Loading interactive map...
-      </div>
-    ),
-  },
-);
+const ExploreMap = dynamic<ExploreMapProps>(() => import("./ExploreMap"), {
+  ssr: false,
+  loading: () => <div className="map-loading">Loading interactive map...</div>,
+});
 
 const API =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
@@ -56,10 +48,7 @@ export default function ExplorePage() {
   const selectedActivity =
     activities.find((activity) => activity.id === selectedId) ?? null;
 
-  async function fetchActivities(
-    coords: Coordinates,
-    radius: number,
-  ) {
+  async function fetchActivities(coords: Coordinates, radius: number) {
     setLoading(true);
     setError("");
     setNotice("");
@@ -82,13 +71,12 @@ export default function ExplorePage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to load nearby activities",
-        );
+        throw new Error(data.message || "Unable to load nearby activities");
       }
 
-      const fetchedActivities: NearbyActivity[] =
-        Array.isArray(data.activities) ? data.activities : [];
+      const fetchedActivities: NearbyActivity[] = Array.isArray(data.activities)
+        ? data.activities
+        : [];
 
       setActivities(fetchedActivities);
 
@@ -101,9 +89,7 @@ export default function ExplorePage() {
       setActivities([]);
 
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load activities",
+        err instanceof Error ? err.message : "Unable to load activities",
       );
     } finally {
       setLoading(false);
@@ -496,10 +482,7 @@ export default function ExplorePage() {
               Explore activities nearby
             </h1>
 
-            <p
-              className="muted"
-              style={{ margin: "8px 0 0", lineHeight: 1.6 }}
-            >
+            <p className="muted" style={{ margin: "8px 0 0", lineHeight: 1.6 }}>
               Find people, discover experiences, and make plans together.
             </p>
 
@@ -524,6 +507,30 @@ export default function ExplorePage() {
               onClick={() => router.push("/host-dashboard")}
             >
               🏠 Host Dashboard
+            </button>
+
+            <button
+              type="button"
+              className="action-button"
+              onClick={() => router.push("/profile")}
+            >
+              👤 My Profile
+            </button>
+
+            <button
+              type="button"
+              className="action-button"
+              onClick={() => router.push("/settings")}
+            >
+              ⚙️ Settings
+            </button>
+
+            <button
+              type="button"
+              className="action-button"
+              onClick={() => router.push("/notifications")}
+            >
+              🔔 Notifications
             </button>
 
             <button
@@ -604,7 +611,9 @@ export default function ExplorePage() {
                     className="update-button"
                     style={{ marginTop: 14 }}
                     onClick={applyRadius}
-                    disabled={!location || loading || locating || searchingPlace}
+                    disabled={
+                      !location || loading || locating || searchingPlace
+                    }
                   >
                     {loading ? "Updating..." : "Apply radius"}
                   </button>
