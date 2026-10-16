@@ -377,9 +377,19 @@ export default function Profile() {
                 onChange={handleChange}
                 required
               >
-                <option value="">Select your gender</option>
+                <option
+                  value=""
+                  style={{ backgroundColor: "#fffaf8", color: "#292020" }}
+                >
+                  Select your gender
+                </option>
+
                 {genderList.map((item) => (
-                  <option key={item} value={item}>
+                  <option
+                    key={item}
+                    value={item}
+                    style={{ backgroundColor: "#fffaf8", color: "#292020" }}
+                  >
                     {item}
                   </option>
                 ))}
