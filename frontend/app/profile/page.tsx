@@ -1,76 +1,28 @@
+
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import PhotoPicker from "./PhotoPicker";
 
+const API_URL = "http://localhost:5000/api";
+
 const languagesList = [
-  "English",
-  "Spanish",
-  "Mandarin Chinese",
-  "Hindi",
-  "Arabic",
-  "Portuguese",
-  "French",
-  "Bengali",
-  "Russian",
-  "Urdu",
-  "Indonesian",
-  "German",
-  "Japanese",
-  "Punjabi",
-  "Marathi",
-  "Telugu",
-  "Turkish",
-  "Korean",
-  "Vietnamese",
-  "Italian",
-  "Tamil",
-  "Persian",
-  "Thai",
-  "Gujarati",
-  "Kannada",
-  "Malay",
-  "Dutch",
-  "Polish",
-  "Ukrainian",
-  "Romanian",
-  "Swahili",
+  "English", "Spanish", "Mandarin Chinese", "Hindi", "Arabic",
+  "Portuguese", "French", "Bengali", "Russian", "Urdu",
+  "Indonesian", "German", "Japanese", "Punjabi", "Marathi",
+  "Telugu", "Turkish", "Korean", "Vietnamese", "Italian",
+  "Tamil", "Persian", "Thai", "Gujarati", "Kannada",
+  "Malay", "Dutch", "Polish", "Ukrainian", "Romanian", "Swahili",
 ];
 
 const interestsList = [
-  "Travel",
-  "Food",
-  "Music",
-  "Movies",
-  "Gaming",
-  "Photography",
-  "Sports",
-  "Football",
-  "Cricket",
-  "Basketball",
-  "Tennis",
-  "Fitness",
-  "Gym",
-  "Running",
-  "Cycling",
-  "Hiking",
-  "Trekking",
-  "Dance",
-  "Art",
-  "Books",
-  "Coding",
-  "Technology",
-  "Startups",
-  "Business",
-  "Fashion",
-  "Cars",
-  "Nature",
-  "Cooking",
-  "Coffee",
-  "Nightlife",
-  "Events",
-  "Volunteering",
+  "Travel", "Food", "Music", "Movies", "Gaming", "Photography",
+  "Sports", "Football", "Cricket", "Basketball", "Tennis",
+  "Fitness", "Gym", "Running", "Cycling", "Hiking", "Trekking",
+  "Dance", "Art", "Books", "Coding", "Technology", "Startups",
+  "Business", "Fashion", "Cars", "Nature", "Cooking", "Coffee",
+  "Nightlife", "Events", "Volunteering",
 ];
 
 const lookingForList = [
@@ -85,90 +37,45 @@ const lookingForList = [
 ];
 
 const genderList = [
-  "Woman",
-  "Man",
-  "Non-binary",
-  "Genderqueer",
-  "Agender",
-  "Other",
-  "Prefer not to say",
+  "Woman", "Man", "Non-binary", "Genderqueer", "Agender",
+  "Other", "Prefer not to say",
 ];
 
-const orientationList = [
-  "Straight / Heterosexual",
-  "Gay",
-  "Lesbian",
-  "Bisexual",
-  "Pansexual",
-  "Asexual",
-  "Queer",
-  "Questioning",
-  "Other",
-  "Prefer not to say",
+const questionList = [
+  "My ideal weekend is...",
+  "Something I can talk about for hours...",
+  "The perfect meetup for me is...",
 ];
+
+type ProfileForm = {
+  name: string;
+  gender: string;
+  dateOfBirth: string;
+  city: string;
+  bio: string;
+  country: string;
+  sexualOrientation: string;
+  profession: string;
+  university: string;
+  company: string;
+};
 
 export default function Profile() {
   const router = useRouter();
-  const [, setPhotos] = useState<File[]>([]);
+
   const [step, setStep] = useState(1);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
 
-  const stepTitles = [
-    "Basic information",
-    "Education & languages",
-    "Interests & goals",
-    "Location & notifications",
-  ];
-
-  function nextStep() {
-    setMessage("");
-
-    if (step === 1) {
-      if (
-        !form.name.trim() ||
-        !form.gender ||
-        !form.bio.trim() ||
-        !form.city.trim() ||
-        !form.country.trim()
-      ) {
-        setMessage("Please complete all required fields.");
-        return;
-      }
-    }
-
-    if (step === 2 && languages.length === 0) {
-      setMessage("Please select at least one language.");
-      return;
-    }
-
-    if (step === 3) {
-      if (interests.length === 0) {
-        setMessage("Please select at least one interest.");
-        return;
-      }
-
-      if (lookingFor.length === 0) {
-        setMessage("Please select what you are looking for.");
-        return;
-      }
-    }
-
-    setStep((current) => Math.min(current + 1, 4));
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  function previousStep() {
-    setMessage("");
-    setStep((current) => Math.max(current - 1, 1));
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<ProfileForm>({
     name: "",
     gender: "",
-    sexualOrientation: "",
-    bio: "",
+    dateOfBirth: "",
     city: "",
+    bio: "",
     country: "",
+    sexualOrientation: "",
     profession: "",
     university: "",
     company: "",
@@ -178,94 +85,138 @@ export default function Profile() {
   const [interests, setInterests] = useState<string[]>([]);
   const [lookingFor, setLookingFor] = useState<string[]>([]);
 
-  const [locationLoading, setLocationLoading] = useState(false);
-  const [locationEnabled, setLocationEnabled] = useState(false);
-  const [locationMessage, setLocationMessage] = useState("");
+  const [questions, setQuestions] = useState(
+    questionList.map((question) => ({ question, answer: "" })),
+  );
 
-  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
-
-  const [activityNotifications, setActivityNotifications] = useState(true);
-
-  const [messageNotifications, setMessageNotifications] = useState(true);
-
-  const [notificationLoading, setNotificationLoading] = useState(false);
-
-  const [notificationMessage, setNotificationMessage] = useState("");
-
-  const [questions, setQuestions] = useState([
-    { question: "My ideal weekend is...", answer: "" },
-    {
-      question: "Something I can talk about for hours...",
-      answer: "",
-    },
-    {
-      question: "The perfect meetup for me is...",
-      answer: "",
-    },
-  ]);
-
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
+  const stepTitles = [
+    "Basic information",
+    "About you",
+    "Profile questions",
+  ];
 
   function handleChange(
     e: React.ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >,
   ) {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+    setForm((previous) => ({ ...previous, [name]: value }));
   }
 
   function toggleItem(
     item: string,
-    list: string[],
-    setList: React.Dispatch<React.SetStateAction<string[]>>,
+    selected: string[],
+    update: React.Dispatch<React.SetStateAction<string[]>>,
   ) {
-    setList(
-      list.includes(item)
-        ? list.filter((value) => value !== item)
-        : [...list, item],
+    update((previous) =>
+      previous.includes(item)
+        ? previous.filter((value) => value !== item)
+        : [...previous, item],
     );
   }
 
   function updateQuestion(index: number, answer: string) {
     setQuestions((previous) =>
-      previous.map((item, i) => (i === index ? { ...item, answer } : item)),
+      previous.map((item, i) =>
+        i === index ? { ...item, answer } : item,
+      ),
     );
+  }
+
+  function goToStep(next: number) {
+    setMessage("");
+    setStep(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function nextStep() {
+    setMessage("");
+
+    if (step === 1) {
+      if (
+        !form.name.trim() ||
+        !form.gender ||
+        !form.dateOfBirth ||
+        !form.city.trim()
+      ) {
+        setMessage("Please complete your name, gender, date of birth, and city.");
+        return;
+      }
+
+      const dob = new Date(`${form.dateOfBirth}T00:00:00`);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      if (Number.isNaN(dob.getTime()) || dob > today) {
+        setMessage("Please enter a valid date of birth.");
+        return;
+      }
+
+      // Adjust this minimum-age rule if your product requirements differ.
+      const minimumAgeDate = new Date();
+      minimumAgeDate.setFullYear(minimumAgeDate.getFullYear() - 18);
+
+      if (dob > minimumAgeDate) {
+        setMessage("You must be at least 18 to create a BRULYS profile.");
+        return;
+      }
+
+      goToStep(2);
+      return;
+    }
+
+    if (step === 2) {
+      if (languages.length === 0) {
+        setMessage("Please select at least one language.");
+        return;
+      }
+
+      if (interests.length === 0) {
+        setMessage("Please select at least one interest.");
+        return;
+      }
+
+      if (lookingFor.length === 0) {
+        setMessage("Please select what you are looking for.");
+        return;
+      }
+
+      goToStep(3);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setMessage("");
 
-    if (languages.length === 0) {
-      setMessage("Please select at least one language.");
-      return;
-    }
-
-    if (interests.length === 0) {
-      setMessage("Please select at least one interest.");
-      return;
-    }
-
-    if (lookingFor.length === 0) {
-      setMessage("Please select what you are looking for.");
+    if (step !== 3) {
+      nextStep();
       return;
     }
 
     setLoading(true);
-    setMessage("");
 
     try {
-      const res = await fetch("http://localhost:5000/api/profile", {
+      const res = await fetch(`${API_URL}/profile`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          ...form,
+          name: form.name.trim(),
+          gender: form.gender,
+          city: form.city.trim(),
+
+          // These fields are still required by your current backend.
+          // The backend schema/service must be updated to make them optional
+          // if the UI should not collect them during profile creation.
+          bio: form.bio.trim(),
+          country: form.country.trim(),
+
+          sexualOrientation: form.sexualOrientation || undefined,
+          profession: form.profession.trim() || undefined,
+          university: form.university.trim() || undefined,
+          company: form.company.trim() || undefined,
           languages,
           interests,
           lookingFor,
@@ -280,230 +231,76 @@ export default function Profile() {
         return;
       }
 
+      // DOB is collected on this page, but the current profile endpoint
+      // does not save it. See the backend note below.
+      // Photo files are also not uploaded by this JSON request.
+
       setMessage("Profile created successfully!");
 
       setTimeout(() => {
         router.replace("/explore");
-      }, 1000);
+      }, 800);
     } catch {
-      setMessage("Unable to connect to server.");
+      setMessage("Unable to connect to the server. Please try again.");
     } finally {
       setLoading(false);
     }
   }
 
-  function enableNearbyLocation() {
-    if (!navigator.geolocation) {
-      setLocationMessage("Location is not supported by this browser.");
-      return;
-    }
+  function renderOptions(
+    options: string[],
+    selected: string[],
+    update: React.Dispatch<React.SetStateAction<string[]>>,
+  ) {
+    return (
+      <div className="option-list">
+        {options.map((item) => {
+          const active = selected.includes(item);
 
-    setLocationLoading(true);
-    setLocationMessage("Waiting for location permission...");
-
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        try {
-          const res = await fetch(
-            "http://localhost:5000/api/profile/location",
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              credentials: "include",
-              body: JSON.stringify({
-                latitude: position.coords.latitude,
-                longitude: position.coords.longitude,
-                enabled: true,
-              }),
-            },
+          return (
+            <button
+              type="button"
+              key={item}
+              className={`option-chip ${active ? "selected" : ""}`}
+              aria-pressed={active}
+              onClick={() => toggleItem(item, selected, update)}
+            >
+              {active && <span aria-hidden="true">✓ </span>}
+              {item}
+            </button>
           );
-
-          const data = await res.json();
-
-          if (!res.ok) {
-            throw new Error(data.message || "Unable to save location");
-          }
-
-          setLocationEnabled(true);
-          setLocationMessage(
-            "Nearby location enabled. You can turn it off at any time.",
-          );
-        } catch (error) {
-          setLocationMessage(
-            error instanceof Error ? error.message : "Unable to save location.",
-          );
-        } finally {
-          setLocationLoading(false);
-        }
-      },
-      (error) => {
-        setLocationLoading(false);
-
-        if (error.code === error.PERMISSION_DENIED) {
-          setLocationMessage(
-            "Location permission was denied. You can allow it in browser settings.",
-          );
-        } else if (error.code === error.TIMEOUT) {
-          setLocationMessage("Location request timed out. Please try again.");
-        } else {
-          setLocationMessage("Unable to detect your location.");
-        }
-      },
-      {
-        enableHighAccuracy: false,
-        timeout: 15000,
-        maximumAge: 300000,
-      },
+        })}
+      </div>
     );
   }
 
-  async function disableNearbyLocation() {
-    setLocationLoading(true);
-    setLocationMessage("");
-
-    try {
-      const res = await fetch("http://localhost:5000/api/profile/location", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          enabled: false,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.message || "Unable to disable location");
-      }
-
-      setLocationEnabled(false);
-      setLocationMessage("Nearby location disabled.");
-    } catch (error) {
-      setLocationMessage(
-        error instanceof Error ? error.message : "Unable to disable location.",
-      );
-    } finally {
-      setLocationLoading(false);
-    }
-  }
-
-  async function saveNotificationPreferences(enabled: boolean) {
-    const userId = localStorage.getItem("brulysUserId");
-
-    if (!userId) {
-      throw new Error("User session missing. Please sign up again.");
-    }
-
-    const res = await fetch("http://localhost:5000/api/profile/notifications", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify({
-        enabled,
-        activityNotifications,
-        messageNotifications,
-      }),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      throw new Error(
-        data.message || "Unable to save notification preferences",
-      );
-    }
-
-    setNotificationsEnabled(enabled);
-    setNotificationMessage(data.message);
-  }
-  async function enableNotifications() {
-    if (!("Notification" in window)) {
-      setNotificationMessage(
-        "Notifications are not supported by this browser.",
-      );
-      return;
-    }
-
-    if (Notification.permission === "denied") {
-      setNotificationMessage(
-        "Notifications are blocked. Allow them in your browser site settings.",
-      );
-      return;
-    }
-
-    setNotificationLoading(true);
-    setNotificationMessage("");
-
-    try {
-      const permission =
-        Notification.permission === "granted"
-          ? "granted"
-          : await Notification.requestPermission();
-
-      if (permission !== "granted") {
-        setNotificationMessage(
-          "Notification permission was not granted. You can enable it later in browser settings.",
-        );
-        return;
-      }
-
-      await saveNotificationPreferences(true);
-    } catch (error) {
-      setNotificationMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to enable notifications.",
-      );
-    } finally {
-      setNotificationLoading(false);
-    }
-  }
-  async function disableNotifications() {
-    setNotificationLoading(true);
-    setNotificationMessage("");
-
-    try {
-      await saveNotificationPreferences(false);
-    } catch (error) {
-      setNotificationMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to pause notifications.",
-      );
-    } finally {
-      setNotificationLoading(false);
-    }
-  }
-
   return (
-    <main
-      className="profile-page"
-      style={{
-        maxWidth: "1000px",
-        margin: "0 auto",
-        padding: "40px 24px 64px",
-      }}
-    >
-      <h1>Create Your BRULYS Profile</h1>
+    <main className="profile-page">
+      <header className="page-intro">
+        <p className="eyebrow">WELCOME TO BRULYS</p>
+        <h1>Create your profile</h1>
+        <p>Tell people a little about yourself.</p>
+      </header>
 
-      <p>Tell people a little about yourself.</p>
-
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <div className="wizard-header">
-          <p className="wizard-count">STEP {step} OF 4</p>
+          <div className="wizard-meta">
+            <span>STEP {step} OF 3</span>
+            <span>{Math.round((step / 3) * 100)}%</span>
+          </div>
 
-          <div className="wizard-progress">
-            {[1, 2, 3, 4].map((number) => (
+          <div
+            className="wizard-progress"
+            role="progressbar"
+            aria-valuemin={1}
+            aria-valuemax={3}
+            aria-valuenow={step}
+            aria-label={`Profile setup step ${step} of 3`}
+          >
+            {[1, 2, 3].map((number) => (
               <div
                 key={number}
-                className={`wizard-progress-segment ${
+                className={`progress-segment ${
                   number <= step ? "active" : ""
                 }`}
               />
@@ -512,647 +309,535 @@ export default function Profile() {
 
           <h2>{stepTitles[step - 1]}</h2>
 
-          <p className="wizard-description">
-            {step === 1 && "Let's start with the basics about you."}
-            {step === 2 && "Tell us about your background and languages."}
-            {step === 3 && "Find people who share your interests."}
-            {step === 4 &&
-              "Choose optional settings for your BRULYS experience."}
+          <p className="step-description">
+            {step === 1 && "First, let's get to know the basics about you."}
+            {step === 2 && "Share your interests and the connections you want to make."}
+            {step === 3 && "Add a few answers to help people get to know you."}
           </p>
         </div>
-        <PhotoPicker onChange={setPhotos} />
-        <h2>Basic Information</h2>
 
-        <input
-          name="name"
-          placeholder="Name"
-          value={form.name}
-          onChange={handleChange}
-          required
-        />
+        {step === 1 && (
+          <section className="wizard-panel" key="basic-info">
+            <PhotoPicker onChange={setPhotos} />
 
-        <select
-          name="gender"
-          value={form.gender}
-          onChange={handleChange}
-          required
-        >
-          <option value="">Select gender</option>
-          {genderList.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
-
-        <select
-          name="sexualOrientation"
-          value={form.sexualOrientation}
-          onChange={handleChange}
-        >
-          <option value="">Select sexual orientation</option>
-          {orientationList.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
-
-        <textarea
-          name="bio"
-          placeholder="Tell people about yourself..."
-          value={form.bio}
-          onChange={handleChange}
-          required
-        />
-
-        <input
-          name="city"
-          placeholder="City / Area"
-          value={form.city}
-          onChange={handleChange}
-          required
-        />
-
-        <input
-          name="country"
-          placeholder="Country"
-          value={form.country}
-          onChange={handleChange}
-          required
-        />
-
-        <h2>Work & Education</h2>
-
-        <input
-          name="profession"
-          placeholder="Profession"
-          value={form.profession}
-          onChange={handleChange}
-        />
-
-        <input
-          name="university"
-          placeholder="University / College"
-          value={form.university}
-          onChange={handleChange}
-        />
-
-        <input
-          name="company"
-          placeholder="Company"
-          value={form.company}
-          onChange={handleChange}
-        />
-
-        <h2>Languages</h2>
-
-        <div>
-          {languagesList.map((item) => (
-            <button
-              type="button"
-              key={item}
-              onClick={() => toggleItem(item, languages, setLanguages)}
-              style={{
-                margin: "4px",
-                padding: "8px",
-                background: languages.includes(item) ? "#000" : "#eee",
-                color: languages.includes(item) ? "#fff" : "#000",
-              }}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-
-        <h2>Interests</h2>
-
-        <div>
-          {interestsList.map((item) => (
-            <button
-              type="button"
-              key={item}
-              onClick={() => toggleItem(item, interests, setInterests)}
-              style={{
-                margin: "4px",
-                padding: "8px",
-                background: interests.includes(item) ? "#000" : "#eee",
-                color: interests.includes(item) ? "#fff" : "#000",
-              }}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-
-        <h2>What are you here for?</h2>
-
-        <div>
-          {lookingForList.map((item) => (
-            <button
-              type="button"
-              key={item}
-              onClick={() => toggleItem(item, lookingFor, setLookingFor)}
-              style={{
-                margin: "4px",
-                padding: "8px",
-                background: lookingFor.includes(item) ? "#000" : "#eee",
-                color: lookingFor.includes(item) ? "#fff" : "#000",
-              }}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-
-        <h2>Profile Questions</h2>
-
-        {questions.map((item, index) => (
-          <div key={item.question}>
-            <p>{item.question}</p>
-
-            <textarea
-              placeholder="Your answer..."
-              value={item.answer}
-              onChange={(e) => updateQuestion(index, e.target.value)}
+            <label className="field-label" htmlFor="profile-name">
+              Name <span>*</span>
+            </label>
+            <input
+              id="profile-name"
+              name="name"
+              placeholder="What should people call you?"
+              value={form.name}
+              onChange={handleChange}
+              autoComplete="name"
+              maxLength={100}
+              required
             />
-          </div>
-        ))}
 
-        <br />
-
-        <div className="wizard-actions">
-          {step > 1 && (
-            <button
-              type="button"
-              className="wizard-back"
-              onClick={previousStep}
-              disabled={loading}
+            <label className="field-label" htmlFor="profile-gender">
+              Gender <span>*</span>
+            </label>
+            <select
+              id="profile-gender"
+              name="gender"
+              value={form.gender}
+              onChange={handleChange}
+              required
             >
-              Back
-            </button>
-          )}
+              <option value="">Select your gender</option>
+              {genderList.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
 
-          {step < 4 ? (
-            <button type="button" className="wizard-next" onClick={nextStep}>
-              Continue
-              <span aria-hidden="true"> →</span>
-            </button>
-          ) : (
-            <button type="submit" className="wizard-next" disabled={loading}>
-              {loading ? "Creating profile..." : "Create Profile"}
-            </button>
-          )}
-        </div>
+            <label className="field-label" htmlFor="profile-dob">
+              Date of birth <span>*</span>
+            </label>
+            <input
+              id="profile-dob"
+              type="date"
+              name="dateOfBirth"
+              value={form.dateOfBirth}
+              onChange={handleChange}
+              max={new Date().toLocaleDateString("en-CA")}
+              required
+            />
+            <p className="field-hint">
+              Your date of birth should not be displayed on your public profile.
+            </p>
+
+            <label className="field-label" htmlFor="profile-city">
+              City / Area <span>*</span>
+            </label>
+            <input
+              id="profile-city"
+              name="city"
+              placeholder="Enter your city or area"
+              value={form.city}
+              onChange={handleChange}
+              autoComplete="address-level2"
+              maxLength={100}
+              required
+            />
+          </section>
+        )}
+
+        {step === 2 && (
+          <section className="wizard-panel" key="about-you">
+            <div className="section-heading">
+              <h3>Work & education</h3>
+              <p>These details are optional.</p>
+            </div>
+
+            <input
+              name="profession"
+              placeholder="Profession"
+              value={form.profession}
+              onChange={handleChange}
+              maxLength={100}
+            />
+
+            <input
+              name="university"
+              placeholder="University / College"
+              value={form.university}
+              onChange={handleChange}
+              maxLength={150}
+            />
+
+            <input
+              name="company"
+              placeholder="Company"
+              value={form.company}
+              onChange={handleChange}
+              maxLength={150}
+            />
+
+            <div className="section-heading">
+              <h3>Languages</h3>
+              <p>Select all the languages you speak. Choose at least one.</p>
+            </div>
+            {renderOptions(languagesList, languages, setLanguages)}
+
+            <div className="section-heading">
+              <h3>Interests</h3>
+              <p>What do you enjoy doing?</p>
+            </div>
+            {renderOptions(interestsList, interests, setInterests)}
+
+            <div className="section-heading">
+              <h3>What are you here for?</h3>
+              <p>Choose what you want to get out of BRULYS.</p>
+            </div>
+            {renderOptions(lookingForList, lookingFor, setLookingFor)}
+          </section>
+        )}
+
+        {step === 3 && (
+          <section className="wizard-panel" key="profile-questions">
+            <div className="section-heading">
+              <h3>Profile questions</h3>
+              <p>
+                Your answers can help start a conversation. These are optional.
+              </p>
+            </div>
+
+            {questions.map((item, index) => (
+              <div className="question-field" key={item.question}>
+                <label className="field-label" htmlFor={`question-${index}`}>
+                  {item.question}
+                </label>
+                <textarea
+                  id={`question-${index}`}
+                  placeholder="Write your answer..."
+                  value={item.answer}
+                  onChange={(e) => updateQuestion(index, e.target.value)}
+                  maxLength={500}
+                  rows={4}
+                />
+              </div>
+            ))}
+
+            <div className="finish-note">
+              <span aria-hidden="true">✦</span>
+              <p>You can update your profile details later.</p>
+            </div>
+          </section>
+        )}
 
         {message && (
-          <p role="status" aria-live="polite" className="wizard-message">
+          <p className="form-message" role="status" aria-live="polite">
             {message}
           </p>
         )}
 
-        {message && <p>{message}</p>}
-        <section
-          style={{
-            marginTop: "24px",
-            padding: "20px",
-            border: "1px solid #ddd",
-            borderRadius: "16px",
-          }}
-        >
-          <h2>📍 Nearby Activities</h2>
-
-          <p>
-            Enable your location to center the Explore map near you and discover
-            activities happening nearby.
-          </p>
-
-          <p>
-            Your exact coordinates are stored privately and are not displayed on
-            your public profile.
-          </p>
-
-          {!locationEnabled ? (
+        <div className="wizard-actions">
+          {step > 1 ? (
             <button
               type="button"
-              onClick={enableNearbyLocation}
-              disabled={locationLoading}
+              className="back-button"
+              onClick={() => goToStep(step - 1)}
+              disabled={loading}
             >
-              {locationLoading
-                ? "Getting Location..."
-                : "Enable Nearby Location"}
+              <span aria-hidden="true">←</span> Back
+            </button>
+          ) : (
+            <span />
+          )}
+
+          {step < 3 ? (
+            <button
+              type="button"
+              className="continue-button"
+              onClick={nextStep}
+            >
+              Continue <span aria-hidden="true">→</span>
             </button>
           ) : (
             <button
-              type="button"
-              onClick={disableNearbyLocation}
-              disabled={locationLoading}
+              type="submit"
+              className="continue-button"
+              disabled={loading}
             >
-              {locationLoading ? "Updating..." : "Disable Location"}
+              {loading ? "Creating profile..." : "Create Profile"}
+              {!loading && <span aria-hidden="true"> →</span>}
             </button>
           )}
-
-          {locationMessage && (
-            <p role="status" aria-live="polite">
-              {locationMessage}
-            </p>
-          )}
-        </section>
-
-        <section
-          style={{
-            marginTop: "24px",
-            padding: "20px",
-            border: "1px solid #ddd",
-            borderRadius: "16px",
-          }}
-        >
-          <h2>🔔 BRULYS Notifications</h2>
-
-          <p>
-            Get updates about nearby activities, join requests, messages and
-            reminders.
-          </p>
-
-          <label style={{ display: "block", margin: "16px 0" }}>
-            <input
-              type="checkbox"
-              checked={activityNotifications}
-              onChange={(e) => setActivityNotifications(e.target.checked)}
-            />{" "}
-            Activity notifications
-          </label>
-
-          <label style={{ display: "block", margin: "16px 0" }}>
-            <input
-              type="checkbox"
-              checked={messageNotifications}
-              onChange={(e) => setMessageNotifications(e.target.checked)}
-            />{" "}
-            Message notifications
-          </label>
-
-          {!notificationsEnabled ? (
-            <button
-              type="button"
-              onClick={enableNotifications}
-              disabled={notificationLoading}
-            >
-              {notificationLoading ? "Enabling..." : "Enable Notifications"}
-            </button>
-          ) : (
-            <div>
-              <p role="status">✅ BRULYS notifications are enabled.</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setNotificationLoading(true);
-                  saveNotificationPreferences(true)
-                    .catch((error) => {
-                      setNotificationMessage(
-                        error instanceof Error
-                          ? error.message
-                          : "Unable to save preferences.",
-                      );
-                    })
-                    .finally(() => setNotificationLoading(false));
-                }}
-                disabled={notificationLoading}
-              >
-                Save Preferences
-              </button>{" "}
-              <button
-                type="button"
-                onClick={disableNotifications}
-                disabled={notificationLoading}
-              >
-                {notificationLoading ? "Updating..." : "Pause Notifications"}
-              </button>
-            </div>
-          )}
-
-          {notificationMessage && (
-            <p role="status" aria-live="polite">
-              {notificationMessage}
-            </p>
-          )}
-        </section>
+        </div>
       </form>
 
-      <style jsx global>
-        {`
-          body {
-            margin: 0;
-            background: #803c3c;
-            color: #fff8f5;
-            font-family: Arial, Helvetica, sans-serif;
-          }
+      <style jsx global>{`
+        body {
+          margin: 0;
+          background: #803c3c;
+          color: #fff8f5;
+          font-family: Arial, Helvetica, sans-serif;
+        }
 
+        .profile-page {
+          box-sizing: border-box;
+          width: 100%;
+          max-width: 820px;
+          min-height: 100vh;
+          margin: 0 auto;
+          padding: 42px 24px 64px;
+          color: #fff8f5;
+        }
+
+        .page-intro {
+          margin-bottom: 34px;
+        }
+
+        .page-intro .eyebrow {
+          margin: 0 0 12px;
+          color: #f4d5a0;
+          font-size: 12px;
+          font-weight: 800;
+          letter-spacing: 2px;
+        }
+
+        .page-intro h1 {
+          margin: 0 0 12px;
+          font-size: clamp(30px, 5vw, 42px);
+          line-height: 1.15;
+          letter-spacing: -1px;
+        }
+
+        .page-intro > p:last-child {
+          margin: 0;
+          color: #f0dada;
+          line-height: 1.6;
+        }
+
+        .profile-page form {
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+        }
+
+        .wizard-header {
+          margin-bottom: 4px;
+        }
+
+        .wizard-meta {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 12px;
+          color: #f4d5a0;
+          font-size: 12px;
+          font-weight: 800;
+          letter-spacing: 1.5px;
+        }
+
+        .wizard-progress {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 8px;
+          margin-bottom: 28px;
+        }
+
+        .progress-segment {
+          height: 5px;
+          border-radius: 99px;
+          background: rgb(255 255 255 / 22%);
+          transition: background 180ms ease;
+        }
+
+        .progress-segment.active {
+          background: #f4d5a0;
+        }
+
+        .wizard-header h2 {
+          margin: 0 0 8px;
+          font-size: clamp(25px, 4vw, 32px);
+          letter-spacing: -0.5px;
+        }
+
+        .step-description {
+          margin: 0;
+          color: #f0dada;
+          line-height: 1.6;
+        }
+
+        .wizard-panel {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          animation: brulysFadeIn 180ms ease;
+        }
+
+        .profile-page .wizard-panel > input:not([type="checkbox"]),
+        .profile-page .wizard-panel > select,
+        .profile-page .wizard-panel textarea {
+          box-sizing: border-box;
+          width: 100%;
+          min-width: 0;
+          padding: 15px 16px;
+          border: 1px solid #e2c6c0;
+          border-radius: 12px;
+          background: #fffaf8;
+          color: #292020;
+          font: inherit;
+          outline: none;
+          transition:
+            border-color 180ms ease,
+            box-shadow 180ms ease;
+        }
+
+        .profile-page .wizard-panel input:focus,
+        .profile-page .wizard-panel select:focus,
+        .profile-page .wizard-panel textarea:focus {
+          border-color: #f4d5a0;
+          box-shadow: 0 0 0 3px rgb(244 213 160 / 22%);
+        }
+
+        .profile-page .wizard-panel textarea {
+          min-height: 110px;
+          resize: vertical;
+          line-height: 1.6;
+        }
+
+        .field-label {
+          margin-top: 8px;
+          color: #fff8f5;
+          font-size: 14px;
+          font-weight: 700;
+        }
+
+        .field-label span {
+          color: #f4d5a0;
+        }
+
+        .field-hint {
+          margin: -4px 0 8px;
+          color: #f0dada;
+          font-size: 12px;
+          line-height: 1.5;
+        }
+
+        .section-heading {
+          margin-top: 18px;
+        }
+
+        .section-heading:first-child {
+          margin-top: 0;
+        }
+
+        .section-heading h3 {
+          margin: 0 0 6px;
+          font-size: 20px;
+        }
+
+        .section-heading p {
+          margin: 0 0 8px;
+          color: #f0dada;
+          font-size: 14px;
+          line-height: 1.6;
+        }
+
+        .option-list {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 9px;
+          margin-bottom: 8px;
+        }
+
+        .option-chip {
+          padding: 10px 15px;
+          border: 1px solid #ead3cd;
+          border-radius: 999px;
+          background: #fff7f4;
+          color: #603030;
+          font: inherit;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          transition:
+            background 150ms ease,
+            color 150ms ease,
+            transform 150ms ease;
+        }
+
+        .option-chip:hover {
+          transform: translateY(-1px);
+        }
+
+        .option-chip.selected {
+          border-color: #f4d5a0;
+          background: #f4d5a0;
+          color: #492323;
+        }
+
+        .question-field {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .finish-note {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-top: 10px;
+          padding: 15px;
+          border: 1px solid rgb(255 255 255 / 18%);
+          border-radius: 12px;
+          background: rgb(47 19 19 / 18%);
+        }
+
+        .finish-note span {
+          color: #f4d5a0;
+          font-size: 22px;
+        }
+
+        .finish-note p {
+          margin: 0;
+          color: #f0dada;
+          font-size: 14px;
+          line-height: 1.5;
+        }
+
+        .wizard-actions {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          margin-top: 10px;
+        }
+
+        .wizard-actions button {
+          min-height: 48px;
+          padding: 13px 22px;
+          border-radius: 12px;
+          font: inherit;
+          font-weight: 800;
+          cursor: pointer;
+          transition:
+            transform 150ms ease,
+            background 150ms ease;
+        }
+
+        .wizard-actions button:focus-visible,
+        .option-chip:focus-visible {
+          outline: 3px solid #f4d5a0;
+          outline-offset: 3px;
+        }
+
+        .wizard-actions button:disabled {
+          cursor: not-allowed;
+          opacity: 0.65;
+        }
+
+        .back-button {
+          border: 1px solid rgb(255 255 255 / 35%);
+          background: transparent;
+          color: #fff8f5;
+        }
+
+        .continue-button {
+          margin-left: auto;
+          border: 0;
+          background: #fff1e8;
+          color: #713434;
+          box-shadow: 0 8px 20px rgb(35 10 10 / 15%);
+        }
+
+        .continue-button:hover:not(:disabled) {
+          transform: translateY(-1px);
+          background: #ffffff;
+        }
+
+        .form-message {
+          margin: 0;
+          padding: 12px 14px;
+          border: 1px solid rgb(255 241 232 / 35%);
+          border-radius: 10px;
+          color: #fff1e8;
+          line-height: 1.5;
+          overflow-wrap: anywhere;
+        }
+
+        @keyframes brulysFadeIn {
+          from {
+            opacity: 0;
+            transform: translateY(5px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @media (max-width: 600px) {
           .profile-page {
-            min-height: 100vh;
-            color: #fff8f5;
-          }
-
-          .profile-page h1 {
-            margin: 0 0 10px;
-            font-size: clamp(28px, 4vw, 38px);
-            font-weight: 800;
-            letter-spacing: -0.8px;
-          }
-
-          .profile-page > p {
-            margin: 0 0 28px;
-            color: #f0dada;
-            line-height: 1.6;
-          }
-
-          .profile-page form {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-          }
-
-          .profile-page h2 {
-            margin: 26px 0 8px;
-            font-size: 20px;
-            font-weight: 700;
-            letter-spacing: -0.2px;
-          }
-
-          .profile-page input:not([type="checkbox"]),
-          .profile-page select,
-          .profile-page textarea {
-            box-sizing: border-box;
-            width: 100%;
-            min-width: 0;
-            padding: 14px 16px;
-            border: 1px solid #d8b6b6;
-            border-radius: 12px;
-            background: #fffaf8;
-            color: #292020;
-            font: inherit;
-            outline: none;
-            transition:
-              border-color 180ms ease,
-              box-shadow 180ms ease;
-          }
-
-          .profile-page textarea {
-            min-height: 120px;
-            resize: vertical;
-            line-height: 1.6;
-          }
-
-          .profile-page input:focus,
-          .profile-page select:focus,
-          .profile-page textarea:focus {
-            border-color: #f4d5a0;
-            box-shadow: 0 0 0 3px rgb(244 213 160 / 22%);
-          }
-
-          .profile-page input::placeholder,
-          .profile-page textarea::placeholder {
-            color: #827272;
-          }
-
-          .profile-page form > div {
-            line-height: 1.5;
-          }
-
-          .profile-page form > div:has(button) {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 9px;
-          }
-
-          .profile-page form button {
-            font: inherit;
-            cursor: pointer;
-            transition:
-              transform 160ms ease,
-              background 160ms ease,
-              box-shadow 160ms ease;
-          }
-
-          .profile-page form button:disabled {
-            cursor: not-allowed;
-            opacity: 0.65;
-          }
-
-          .profile-page form > div button {
-            margin: 0 !important;
-            padding: 10px 15px !important;
-            border: 1px solid #e5c4c4;
-            border-radius: 999px;
-            background: #fff7f4 !important;
-            color: #603030 !important;
-            font-size: 14px;
-            font-weight: 600;
-          }
-
-          .profile-page form > div button:hover {
-            transform: translateY(-1px);
-          }
-
-          .profile-page form > div button:focus-visible {
-            outline: 3px solid #f4d5a0;
-            outline-offset: 3px;
-          }
-
-          .profile-page form > div button[style*="background: rgb(0, 0, 0)"],
-          .profile-page form > div button[style*="background: #000"] {
-            background: #321919 !important;
-            color: #fff !important;
-            border-color: #321919;
-          }
-
-          .profile-page form section {
-            padding: 24px !important;
-            border: 1px solid rgb(255 245 240 / 22%) !important;
-            border-radius: 18px !important;
-            background: rgb(47 19 19 / 22%);
-          }
-
-          .profile-page form section h2 {
-            margin-top: 0;
-          }
-
-          .profile-page form section p {
-            color: #f1dede;
-            line-height: 1.6;
-          }
-
-          .profile-page form section label {
-            color: #fff8f5;
-            line-height: 1.8;
-          }
-
-          .profile-page input[type="checkbox"] {
-            width: 17px;
-            height: 17px;
-            margin-right: 8px;
-            accent-color: #f4d5a0;
-            vertical-align: middle;
-          }
-
-          .profile-page form > button[type="submit"] {
-            align-self: flex-start;
-            min-width: 200px;
-            margin-top: 12px;
-            padding: 15px 24px;
-            border: 0;
-            border-radius: 12px;
-            background: #fff1e8;
-            color: #713434;
-            font-size: 16px;
-            font-weight: 800;
-            box-shadow: 0 8px 20px rgb(35 10 10 / 18%);
-          }
-
-          .profile-page form > button[type="submit"]:hover:not(:disabled) {
-            transform: translateY(-2px);
-            background: #ffffff;
-            box-shadow: 0 12px 24px rgb(35 10 10 / 24%);
-          }
-
-          .profile-page form > p[role="status"] {
-            overflow-wrap: anywhere;
-          }
-
-          @media (min-width: 760px) {
-            .profile-page form {
-              gap: 16px;
-            }
-
-            .profile-page form > input,
-            .profile-page form > select,
-            .profile-page form > textarea {
-              max-width: 100%;
-            }
-          }
-
-          @media (max-width: 600px) {
-            .profile-page {
-              padding: 28px 16px 44px !important;
-            }
-
-            .profile-page form section {
-              padding: 18px !important;
-            }
-
-            .profile-page h2 {
-              font-size: 18px;
-            }
-
-            .profile-page form > button[type="submit"] {
-              width: 100%;
-            }
-          }
-          .profile-page {
-            max-width: 780px !important;
-          }
-
-          .wizard-header {
-            margin-bottom: 20px;
-          }
-
-          .wizard-count {
-            margin: 0 0 12px;
-            color: #f4d5a0;
-            font-size: 12px;
-            font-weight: 800;
-            letter-spacing: 2px;
-          }
-
-          .wizard-progress {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 8px;
-            margin-bottom: 28px;
-          }
-
-          .wizard-progress-segment {
-            height: 5px;
-            border-radius: 99px;
-            background: rgb(255 255 255 / 20%);
-            transition: background 180ms ease;
-          }
-
-          .wizard-progress-segment.active {
-            background: #f4d5a0;
-          }
-
-          .wizard-header h2 {
-            margin: 0 0 8px !important;
-            font-size: clamp(24px, 4vw, 32px) !important;
-          }
-
-          .wizard-description {
-            margin: 0 0 24px;
-            color: #f0dada;
-            line-height: 1.6;
-          }
-
-          .wizard-panel {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            animation: wizardFadeIn 180ms ease;
-          }
-
-          .wizard-panel h2 {
-            margin-top: 20px;
-          }
-
-          .wizard-actions {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            margin-top: 28px;
+            padding: 28px 16px 44px;
           }
 
           .wizard-actions button {
-            min-height: 48px;
-            padding: 12px 22px;
-            border-radius: 12px;
-            font-weight: 800;
+            flex: 1;
           }
 
-          .wizard-next {
-            margin-left: auto;
-            border: 0;
-            background: #fff1e8;
-            color: #713434;
+          .option-chip {
+            padding: 9px 12px;
+            font-size: 13px;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .wizard-panel {
+            animation: none;
           }
 
-          .wizard-back {
-            border: 1px solid rgb(255 255 255 / 30%);
-            background: transparent;
-            color: #fff8f5;
+          .option-chip,
+          .wizard-actions button,
+          .progress-segment {
+            transition: none;
           }
-
-          .wizard-message {
-            color: #fff1e8;
-            overflow-wrap: anywhere;
-          }
-
-          @keyframes wizardFadeIn {
-            from {
-              opacity: 0;
-              transform: translateY(5px);
-            }
-
-            to {
-              opacity: 1;
-              transform: translateY(0);
-            }
-          }
-
-          @media (max-width: 600px) {
-            .wizard-actions button {
-              flex: 1;
-            }
-          }
-        `}
-      </style>
+        }
+      `}</style>
     </main>
   );
 }
