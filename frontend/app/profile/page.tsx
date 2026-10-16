@@ -835,216 +835,324 @@ export default function Profile() {
         </section>
       </form>
 
-      <style jsx global>{`
-        body {
-          margin: 0;
-          background: #803c3c;
-          color: #fff8f5;
-          font-family: Arial, Helvetica, sans-serif;
-        }
-
-        .profile-page {
-          min-height: 100vh;
-          color: #fff8f5;
-        }
-
-        .profile-page h1 {
-          margin: 0 0 10px;
-          font-size: clamp(28px, 4vw, 38px);
-          font-weight: 800;
-          letter-spacing: -0.8px;
-        }
-
-        .profile-page > p {
-          margin: 0 0 28px;
-          color: #f0dada;
-          line-height: 1.6;
-        }
-
-        .profile-page form {
-          display: flex;
-          flex-direction: column;
-          gap: 14px;
-        }
-
-        .profile-page h2 {
-          margin: 26px 0 8px;
-          font-size: 20px;
-          font-weight: 700;
-          letter-spacing: -0.2px;
-        }
-
-        .profile-page input:not([type="checkbox"]),
-        .profile-page select,
-        .profile-page textarea {
-          box-sizing: border-box;
-          width: 100%;
-          min-width: 0;
-          padding: 14px 16px;
-          border: 1px solid #d8b6b6;
-          border-radius: 12px;
-          background: #fffaf8;
-          color: #292020;
-          font: inherit;
-          outline: none;
-          transition:
-            border-color 180ms ease,
-            box-shadow 180ms ease;
-        }
-
-        .profile-page textarea {
-          min-height: 120px;
-          resize: vertical;
-          line-height: 1.6;
-        }
-
-        .profile-page input:focus,
-        .profile-page select:focus,
-        .profile-page textarea:focus {
-          border-color: #f4d5a0;
-          box-shadow: 0 0 0 3px rgb(244 213 160 / 22%);
-        }
-
-        .profile-page input::placeholder,
-        .profile-page textarea::placeholder {
-          color: #827272;
-        }
-
-        .profile-page form > div {
-          line-height: 1.5;
-        }
-
-        .profile-page form > div:has(button) {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 9px;
-        }
-
-        .profile-page form button {
-          font: inherit;
-          cursor: pointer;
-          transition:
-            transform 160ms ease,
-            background 160ms ease,
-            box-shadow 160ms ease;
-        }
-
-        .profile-page form button:disabled {
-          cursor: not-allowed;
-          opacity: 0.65;
-        }
-
-        .profile-page form > div button {
-          margin: 0 !important;
-          padding: 10px 15px !important;
-          border: 1px solid #e5c4c4;
-          border-radius: 999px;
-          background: #fff7f4 !important;
-          color: #603030 !important;
-          font-size: 14px;
-          font-weight: 600;
-        }
-
-        .profile-page form > div button:hover {
-          transform: translateY(-1px);
-        }
-
-        .profile-page form > div button:focus-visible {
-          outline: 3px solid #f4d5a0;
-          outline-offset: 3px;
-        }
-
-        .profile-page form > div button[style*="background: rgb(0, 0, 0)"],
-        .profile-page form > div button[style*="background: #000"] {
-          background: #321919 !important;
-          color: #fff !important;
-          border-color: #321919;
-        }
-
-        .profile-page form section {
-          padding: 24px !important;
-          border: 1px solid rgb(255 245 240 / 22%) !important;
-          border-radius: 18px !important;
-          background: rgb(47 19 19 / 22%);
-        }
-
-        .profile-page form section h2 {
-          margin-top: 0;
-        }
-
-        .profile-page form section p {
-          color: #f1dede;
-          line-height: 1.6;
-        }
-
-        .profile-page form section label {
-          color: #fff8f5;
-          line-height: 1.8;
-        }
-
-        .profile-page input[type="checkbox"] {
-          width: 17px;
-          height: 17px;
-          margin-right: 8px;
-          accent-color: #f4d5a0;
-          vertical-align: middle;
-        }
-
-        .profile-page form > button[type="submit"] {
-          align-self: flex-start;
-          min-width: 200px;
-          margin-top: 12px;
-          padding: 15px 24px;
-          border: 0;
-          border-radius: 12px;
-          background: #fff1e8;
-          color: #713434;
-          font-size: 16px;
-          font-weight: 800;
-          box-shadow: 0 8px 20px rgb(35 10 10 / 18%);
-        }
-
-        .profile-page form > button[type="submit"]:hover:not(:disabled) {
-          transform: translateY(-2px);
-          background: #ffffff;
-          box-shadow: 0 12px 24px rgb(35 10 10 / 24%);
-        }
-
-        .profile-page form > p[role="status"] {
-          overflow-wrap: anywhere;
-        }
-
-        @media (min-width: 760px) {
-          .profile-page form {
-            gap: 16px;
+      <style jsx global>
+        {`
+          body {
+            margin: 0;
+            background: #803c3c;
+            color: #fff8f5;
+            font-family: Arial, Helvetica, sans-serif;
           }
 
-          .profile-page form > input,
-          .profile-page form > select,
-          .profile-page form > textarea {
-            max-width: 100%;
-          }
-        }
-
-        @media (max-width: 600px) {
           .profile-page {
-            padding: 28px 16px 44px !important;
+            min-height: 100vh;
+            color: #fff8f5;
           }
 
-          .profile-page form section {
-            padding: 18px !important;
+          .profile-page h1 {
+            margin: 0 0 10px;
+            font-size: clamp(28px, 4vw, 38px);
+            font-weight: 800;
+            letter-spacing: -0.8px;
+          }
+
+          .profile-page > p {
+            margin: 0 0 28px;
+            color: #f0dada;
+            line-height: 1.6;
+          }
+
+          .profile-page form {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
           }
 
           .profile-page h2 {
-            font-size: 18px;
+            margin: 26px 0 8px;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.2px;
+          }
+
+          .profile-page input:not([type="checkbox"]),
+          .profile-page select,
+          .profile-page textarea {
+            box-sizing: border-box;
+            width: 100%;
+            min-width: 0;
+            padding: 14px 16px;
+            border: 1px solid #d8b6b6;
+            border-radius: 12px;
+            background: #fffaf8;
+            color: #292020;
+            font: inherit;
+            outline: none;
+            transition:
+              border-color 180ms ease,
+              box-shadow 180ms ease;
+          }
+
+          .profile-page textarea {
+            min-height: 120px;
+            resize: vertical;
+            line-height: 1.6;
+          }
+
+          .profile-page input:focus,
+          .profile-page select:focus,
+          .profile-page textarea:focus {
+            border-color: #f4d5a0;
+            box-shadow: 0 0 0 3px rgb(244 213 160 / 22%);
+          }
+
+          .profile-page input::placeholder,
+          .profile-page textarea::placeholder {
+            color: #827272;
+          }
+
+          .profile-page form > div {
+            line-height: 1.5;
+          }
+
+          .profile-page form > div:has(button) {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 9px;
+          }
+
+          .profile-page form button {
+            font: inherit;
+            cursor: pointer;
+            transition:
+              transform 160ms ease,
+              background 160ms ease,
+              box-shadow 160ms ease;
+          }
+
+          .profile-page form button:disabled {
+            cursor: not-allowed;
+            opacity: 0.65;
+          }
+
+          .profile-page form > div button {
+            margin: 0 !important;
+            padding: 10px 15px !important;
+            border: 1px solid #e5c4c4;
+            border-radius: 999px;
+            background: #fff7f4 !important;
+            color: #603030 !important;
+            font-size: 14px;
+            font-weight: 600;
+          }
+
+          .profile-page form > div button:hover {
+            transform: translateY(-1px);
+          }
+
+          .profile-page form > div button:focus-visible {
+            outline: 3px solid #f4d5a0;
+            outline-offset: 3px;
+          }
+
+          .profile-page form > div button[style*="background: rgb(0, 0, 0)"],
+          .profile-page form > div button[style*="background: #000"] {
+            background: #321919 !important;
+            color: #fff !important;
+            border-color: #321919;
+          }
+
+          .profile-page form section {
+            padding: 24px !important;
+            border: 1px solid rgb(255 245 240 / 22%) !important;
+            border-radius: 18px !important;
+            background: rgb(47 19 19 / 22%);
+          }
+
+          .profile-page form section h2 {
+            margin-top: 0;
+          }
+
+          .profile-page form section p {
+            color: #f1dede;
+            line-height: 1.6;
+          }
+
+          .profile-page form section label {
+            color: #fff8f5;
+            line-height: 1.8;
+          }
+
+          .profile-page input[type="checkbox"] {
+            width: 17px;
+            height: 17px;
+            margin-right: 8px;
+            accent-color: #f4d5a0;
+            vertical-align: middle;
           }
 
           .profile-page form > button[type="submit"] {
-            width: 100%;
+            align-self: flex-start;
+            min-width: 200px;
+            margin-top: 12px;
+            padding: 15px 24px;
+            border: 0;
+            border-radius: 12px;
+            background: #fff1e8;
+            color: #713434;
+            font-size: 16px;
+            font-weight: 800;
+            box-shadow: 0 8px 20px rgb(35 10 10 / 18%);
           }
-        }
-      `}</style>
+
+          .profile-page form > button[type="submit"]:hover:not(:disabled) {
+            transform: translateY(-2px);
+            background: #ffffff;
+            box-shadow: 0 12px 24px rgb(35 10 10 / 24%);
+          }
+
+          .profile-page form > p[role="status"] {
+            overflow-wrap: anywhere;
+          }
+
+          @media (min-width: 760px) {
+            .profile-page form {
+              gap: 16px;
+            }
+
+            .profile-page form > input,
+            .profile-page form > select,
+            .profile-page form > textarea {
+              max-width: 100%;
+            }
+          }
+
+          @media (max-width: 600px) {
+            .profile-page {
+              padding: 28px 16px 44px !important;
+            }
+
+            .profile-page form section {
+              padding: 18px !important;
+            }
+
+            .profile-page h2 {
+              font-size: 18px;
+            }
+
+            .profile-page form > button[type="submit"] {
+              width: 100%;
+            }
+          }
+          .profile-page {
+            max-width: 780px !important;
+          }
+
+          .wizard-header {
+            margin-bottom: 20px;
+          }
+
+          .wizard-count {
+            margin: 0 0 12px;
+            color: #f4d5a0;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 2px;
+          }
+
+          .wizard-progress {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 28px;
+          }
+
+          .wizard-progress-segment {
+            height: 5px;
+            border-radius: 99px;
+            background: rgb(255 255 255 / 20%);
+            transition: background 180ms ease;
+          }
+
+          .wizard-progress-segment.active {
+            background: #f4d5a0;
+          }
+
+          .wizard-header h2 {
+            margin: 0 0 8px !important;
+            font-size: clamp(24px, 4vw, 32px) !important;
+          }
+
+          .wizard-description {
+            margin: 0 0 24px;
+            color: #f0dada;
+            line-height: 1.6;
+          }
+
+          .wizard-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            animation: wizardFadeIn 180ms ease;
+          }
+
+          .wizard-panel h2 {
+            margin-top: 20px;
+          }
+
+          .wizard-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-top: 28px;
+          }
+
+          .wizard-actions button {
+            min-height: 48px;
+            padding: 12px 22px;
+            border-radius: 12px;
+            font-weight: 800;
+          }
+
+          .wizard-next {
+            margin-left: auto;
+            border: 0;
+            background: #fff1e8;
+            color: #713434;
+          }
+
+          .wizard-back {
+            border: 1px solid rgb(255 255 255 / 30%);
+            background: transparent;
+            color: #fff8f5;
+          }
+
+          .wizard-message {
+            color: #fff1e8;
+            overflow-wrap: anywhere;
+          }
+
+          @keyframes wizardFadeIn {
+            from {
+              opacity: 0;
+              transform: translateY(5px);
+            }
+
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+
+          @media (max-width: 600px) {
+            .wizard-actions button {
+              flex: 1;
+            }
+          }
+        `}
+      </style>
     </main>
   );
 }
