@@ -331,18 +331,8 @@ export default function HostDashboard() {
         {/* Activity list */}
         <section>
           <div style={{ marginBottom: 20 }}>
-            <h2
-              style={{
-                margin: 0,
-                fontSize: 26,
-                fontWeight: 800,
-                letterSpacing: "-0.025em",
-                color: "#3ae108",
-                fontFamily: "'Playfair Display', serif",
-              }}
-            >
-              Hosted Eventss....
-            </h2>
+          
+          
             <p
               style={{
                 margin: "7px 0 0",
