@@ -193,7 +193,6 @@ export default function Profile() {
         return;
       }
 
-
       goToStep(2);
       return;
     }
@@ -351,56 +350,92 @@ export default function Profile() {
           <section className="wizard-panel" key="basic-info">
             <PhotoPicker onChange={setPhotos} />
 
-            <label className="field-label" htmlFor="profile-name">
-              Name <span>*</span>
-            </label>
-            <input
-              id="profile-name"
-              name="name"
-              placeholder="What should people call you?"
-              value={form.name}
-              onChange={handleChange}
-              autoComplete="name"
-              maxLength={100}
-              required
-            />
+            <div className="profile-field">
+              <label className="field-label" htmlFor="profile-name">
+                Name <span>*</span>
+              </label>
+              <input
+                id="profile-name"
+                name="name"
+                placeholder="What should people call you?"
+                value={form.name}
+                onChange={handleChange}
+                autoComplete="name"
+                maxLength={100}
+                required
+              />
+            </div>
 
-            <label className="field-label" htmlFor="profile-gender">
-              Gender <span>*</span>
-            </label>
-            <select
-              id="profile-gender"
-              name="gender"
-              value={form.gender}
-              onChange={handleChange}
-              required
-            >
-              <option value="">Select your gender</option>
-              {genderList.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
+            <div className="profile-field">
+              <label className="field-label" htmlFor="profile-gender">
+                Gender <span>*</span>
+              </label>
+              <select
+                id="profile-gender"
+                name="gender"
+                value={form.gender}
+                onChange={handleChange}
+                required
+              >
+                <option value="">Select your gender</option>
+                {genderList.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-           
-            <p className="field-hint">
-              Your date of birth should not be displayed on your public profile.
-            </p>
+            <div className="profile-field">
+              <label className="field-label" htmlFor="profile-city">
+                City / Area <span>*</span>
+              </label>
+              <input
+                id="profile-city"
+                name="city"
+                placeholder="Enter your city or area"
+                value={form.city}
+                onChange={handleChange}
+                autoComplete="address-level2"
+                maxLength={100}
+                required
+              />
+            </div>
 
-            <label className="field-label" htmlFor="profile-city">
-              City / Area <span>*</span>
-            </label>
-            <input
-              id="profile-city"
-              name="city"
-              placeholder="Enter your city or area"
-              value={form.city}
-              onChange={handleChange}
-              autoComplete="address-level2"
-              maxLength={100}
-              required
-            />
+            <div className="profile-field">
+              <label className="field-label" htmlFor="profile-country">
+                Country <span>*</span>
+              </label>
+              <input
+                id="profile-country"
+                name="country"
+                placeholder="Enter your country"
+                value={form.country}
+                onChange={handleChange}
+                autoComplete="country-name"
+                maxLength={100}
+                required
+              />
+            </div>
+
+            <div className="profile-field">
+              <label className="field-label" htmlFor="profile-bio">
+                About you <span>*</span>
+              </label>
+              <textarea
+                id="profile-bio"
+                name="bio"
+                placeholder="Tell people a little about yourself..."
+                value={form.bio}
+                onChange={handleChange}
+                maxLength={1000}
+                rows={5}
+                required
+              />
+              <p className="field-hint">
+                Share your personality, interests, or what you enjoy doing.
+              </p>
+            </div>
           </section>
         )}
 
@@ -856,6 +891,29 @@ export default function Profile() {
           .progress-segment {
             transition: none;
           }
+        }
+        .profile-field {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .profile-field .field-label {
+          margin-top: 4px;
+        }
+
+        .profile-field input,
+        .profile-field select,
+        .profile-field textarea {
+          width: 100%;
+          box-sizing: border-box;
+        }
+
+        .profile-field .field-hint {
+          margin: 0;
+          color: #f0dada;
+          font-size: 13px;
+          line-height: 1.5;
         }
       `}</style>
     </main>
