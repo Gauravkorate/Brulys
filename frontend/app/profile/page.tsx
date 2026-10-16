@@ -575,7 +575,6 @@ export default function Profile() {
 
       <style jsx global>{`
         .profile-page .wizard-panel select {
-          background-color: #fffaf8;
           color: #292020;
         }
 
