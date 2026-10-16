@@ -256,18 +256,6 @@ export default function HostDashboard() {
           }}
         >
           <div>
-            <p
-              style={{
-                margin: "0 0 10px",
-                color: "#f4f4effc",
-                fontSize: 12,
-                fontWeight: 800,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-              }}
-            >
-              BRULYS HOST SPACE
-            </p>
 
             <h1
               style={{
