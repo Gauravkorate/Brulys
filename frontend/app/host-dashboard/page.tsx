@@ -259,7 +259,7 @@ export default function HostDashboard() {
             <p
               style={{
                 margin: "0 0 10px",
-                color: "#7754c8",
+                color: "#f4f4effc",
                 fontSize: 12,
                 fontWeight: 800,
                 letterSpacing: "0.14em",
