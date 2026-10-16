@@ -383,17 +383,7 @@ export default function Profile() {
               ))}
             </select>
 
-            <label className="field-label" htmlFor="profile-dob">
-              Date of birth <span>*</span>
-            </label>
-            <input
-              id="profile-dob"
-              type="date"
-              name="dateOfBirth"
-              onChange={handleChange}
-              max={new Date().toLocaleDateString("en-CA")}
-              required
-            />
+           
             <p className="field-hint">
               Your date of birth should not be displayed on your public profile.
             </p>
