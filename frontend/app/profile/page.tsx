@@ -229,6 +229,7 @@ export default function Profile() {
     setLoading(true);
 
     try {
+      // 1. Create the profile first.
       const res = await fetch(`${API_URL}/profile`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -237,13 +238,8 @@ export default function Profile() {
           name: form.name.trim(),
           gender: form.gender,
           city: form.city.trim(),
-
-          // These fields are still required by your current backend.
-          // The backend schema/service must be updated to make them optional
-          // if the UI should not collect them during profile creation.
           bio: form.bio.trim(),
           country: form.country.trim(),
-
           sexualOrientation: form.sexualOrientation || undefined,
           profession: form.profession.trim() || undefined,
           university: form.university.trim() || undefined,
@@ -262,17 +258,57 @@ export default function Profile() {
         return;
       }
 
-      // DOB is collected on this page, but the current profile endpoint
-      // does not save it. See the backend note below.
-      // Photo files are also not uploaded by this JSON request.
+      const profileId = data.profile?.id;
 
-      setMessage("Profile created successfully!");
+      if (!profileId) {
+        setMessage(
+          "Profile was created, but the server did not return its ID. Please contact support before retrying.",
+        );
+        return;
+      }
+
+      // 2. Upload photos only when the user selected some.
+      if (photos.length > 0) {
+        const photoData = new FormData();
+
+        photos.forEach((photo) => {
+          photoData.append("photos", photo);
+        });
+
+        const photoRes = await fetch(
+          `${API_URL}/profile/${encodeURIComponent(profileId)}/photos`,
+          {
+            method: "POST",
+            credentials: "include",
+            body: photoData,
+          },
+        );
+
+        const photoResult = await photoRes.json();
+
+        if (!photoRes.ok) {
+          setMessage(
+            `Your profile was created, but photo upload failed: ${
+              photoResult.message || "Please try again."
+            } You can retry the photo upload without creating another profile.`,
+          );
+          return;
+        }
+      }
+
+      setMessage(
+        photos.length > 0
+          ? "Profile and photos saved successfully!"
+          : "Profile created successfully!",
+      );
 
       setTimeout(() => {
         router.replace("/explore");
       }, 800);
     } catch {
-      setMessage("Unable to connect to the server. Please try again.");
+      setMessage(
+        "Unable to complete your request. Check your connection and try again.",
+      );
     } finally {
       setLoading(false);
     }
