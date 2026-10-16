@@ -31,8 +31,10 @@ const upload = multer({
   },
 });
 
+
 router.post(
   "/:profileId/photos",
+  requireAuth,
   upload.array("photos", 5),
   uploadProfilePhotos
 );
