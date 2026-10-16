@@ -432,7 +432,14 @@ export default function Profile() {
   }
 
   return (
-    <main style={{ maxWidth: "800px", margin: "40px auto", padding: "20px" }}>
+    <main
+      className="profile-page"
+      style={{
+        maxWidth: "1000px",
+        margin: "0 auto",
+        padding: "40px 24px 64px",
+      }}
+    >
       <h1>Create Your BRULYS Profile</h1>
 
       <p>Tell people a little about yourself.</p>
