@@ -68,18 +68,17 @@ export default function Profile() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  const [form, setForm] = useState<ProfileForm>({
-    name: "",
-    gender: "",
-    dateOfBirth: "",
-    city: "",
-    bio: "",
-    country: "",
-    sexualOrientation: "",
-    profession: "",
-    university: "",
-    company: "",
-  });
+  const [form, setForm] = useState({
+  name: "",
+  gender: "",
+  city: "",
+  bio: "",
+  country: "",
+  sexualOrientation: "",
+  profession: "",
+  university: "",
+  company: "",
+});
 
   const [languages, setLanguages] = useState<string[]>([]);
   const [interests, setInterests] = useState<string[]>([]);
