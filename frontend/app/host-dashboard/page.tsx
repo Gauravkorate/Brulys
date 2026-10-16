@@ -152,9 +152,42 @@ export default function HostDashboard() {
         padding: "30px 20px 60px",
       }}
     >
-      <h1>Host Dashboard</h1>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 20,
+          marginBottom: 28,
+        }}
+      >
+        <div>
+          <h1>Host Dashboard</h1>
+          <p>Create activities and manage people who want to join.</p>
+        </div>
 
-      <p>Manage your activities and review people who want to join.</p>
+        <Link
+          href="/create-activity"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            padding: "13px 22px",
+            borderRadius: 12,
+            background: "#7650C8",
+            color: "#FFFFFF",
+            textDecoration: "none",
+            fontWeight: 700,
+            boxShadow: "0 5px 16px rgba(118, 80, 200, 0.22)",
+            transition: "transform 180ms ease, background 180ms ease",
+          }}
+        >
+          <span aria-hidden="true">+</span>
+          Create an Activity
+        </Link>
+      </div>
 
       {message && (
         <p
@@ -178,8 +211,23 @@ export default function HostDashboard() {
             textAlign: "center",
           }}
         >
-          <h2>No activities yet</h2>
-          <p>Create an activity to start hosting people.</p>
+          <Link
+            href="/create-activity"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              marginTop: 12,
+              padding: "12px 20px",
+              borderRadius: 12,
+              background: "#7650C8",
+              color: "#FFFFFF",
+              textDecoration: "none",
+              fontWeight: 700,
+            }}
+          >
+            + Create Your First Activity
+          </Link>
         </div>
       ) : (
         <div
