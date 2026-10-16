@@ -277,7 +277,7 @@ export default function HostDashboard() {
                 letterSpacing: "-0.04em",
                 fontWeight: 800,
                 color: "#f2e205fc",
-                fontFamily: "'Inter',"
+                fontFamily: "'Plus Jakarta Sans', sans-serif",
               }}
             >
               Host Dashboard
