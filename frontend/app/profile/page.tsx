@@ -193,12 +193,6 @@ export default function Profile() {
         return;
       }
 
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      // Adjust this minimum-age rule if your product requirements differ.
-      const minimumAgeDate = new Date();
-      minimumAgeDate.setFullYear(minimumAgeDate.getFullYear() - 18);
 
       goToStep(2);
       return;
