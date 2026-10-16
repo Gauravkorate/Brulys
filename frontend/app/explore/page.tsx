@@ -247,7 +247,7 @@ export default function ExplorePage() {
         .explore-page {
           min-height: 100vh;
           box-sizing: border-box;
-          background: #f5f6f2;
+          background: #4d4828;
           color: #26352b;
           padding: 28px 20px 40px;
         }
