@@ -204,13 +204,16 @@ export default function HostDashboard() {
       {activities.length === 0 ? (
         <div
           style={{
-            marginTop: 20,
-            padding: 30,
-            borderRadius: 16,
-            background: "#f5f7f5",
+            marginTop: 36,
+            padding: "48px 20px",
             textAlign: "center",
+            color: "#a7a3b3",
           }}
         >
+          <p style={{ fontSize: 16, margin: 0 }}>No activities created yet.</p>
+          <p style={{ fontSize: 14, marginTop: 8 }}>
+            Your activities will appear here after you create one.
+          </p>
           <Link
             href="/create-activity"
             style={{
@@ -225,9 +228,7 @@ export default function HostDashboard() {
               textDecoration: "none",
               fontWeight: 700,
             }}
-          >
-            + Create Your First Activity
-          </Link>
+          ></Link>
         </div>
       ) : (
         <div
