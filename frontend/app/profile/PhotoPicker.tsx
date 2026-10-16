@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -11,47 +12,52 @@ type Props = {
   onChange: (photos: File[]) => void;
 };
 
+const MAX_PHOTOS = 5;
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_IMAGE_DIMENSION = 1280;
+
 async function compressImage(file: File): Promise<File> {
-  const image = new Image();
   const previewUrl = URL.createObjectURL(file);
+  const image = new Image();
 
-  image.src = previewUrl;
+  try {
+    image.src = previewUrl;
 
-  await new Promise<void>((resolve, reject) => {
-    image.onload = () => resolve();
-    image.onerror = reject;
-  });
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error("Unable to read this image."));
+    });
 
-  const maxSize = 1280;
-  const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
+    const scale = Math.min(
+      1,
+      MAX_IMAGE_DIMENSION / Math.max(image.width, image.height),
+    );
 
-  const canvas = document.createElement("canvas");
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
 
-  canvas.width = Math.round(image.width * scale);
-  canvas.height = Math.round(image.height * scale);
+    const context = canvas.getContext("2d");
 
-  const context = canvas.getContext("2d");
+    if (!context) return file;
 
-  if (!context) {
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, "image/webp", 0.82);
+    });
+
+    if (!blob) return file;
+
+    const baseName = file.name.replace(/\.[^.]+$/, "");
+
+    return new File([blob], `${baseName}.webp`, {
+      type: "image/webp",
+      lastModified: Date.now(),
+    });
+  } finally {
     URL.revokeObjectURL(previewUrl);
-    return file;
   }
-
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/webp", 0.8),
-  );
-
-  URL.revokeObjectURL(previewUrl);
-
-  if (!blob) {
-    return file;
-  }
-
-  return new File([blob], file.name.replace(/\.[^.]+$/, ".webp"), {
-    type: "image/webp",
-  });
 }
 
 export default function PhotoPicker({ onChange }: Props) {
@@ -62,6 +68,7 @@ export default function PhotoPicker({ onChange }: Props) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [message, setMessage] = useState("");
+  const [processing, setProcessing] = useState(false);
 
   function updatePhotos(next: Photo[]) {
     setPhotos(next);
@@ -71,76 +78,103 @@ export default function PhotoPicker({ onChange }: Props) {
   async function addFiles(files: File[]) {
     setMessage("");
 
-    const remaining = 5 - photos.length;
+    const remaining = MAX_PHOTOS - photos.length;
 
     if (remaining <= 0) {
-      setMessage("Maximum 5 photos allowed.");
+      setMessage("You can upload a maximum of 5 photos.");
       return;
     }
 
-    const selected = files
-      .filter((file) => file.type.startsWith("image/"))
-      .slice(0, remaining);
+    const imageFiles = files.filter((file) =>
+      file.type.startsWith("image/"),
+    );
 
-    const compressed: Photo[] = [];
-
-    for (const file of selected) {
-      if (file.size > 10 * 1024 * 1024) {
-        setMessage("Each image must be under 10MB.");
-        continue;
-      }
-
-      const compressedFile = await compressImage(file);
-
-      compressed.push({
-        file: compressedFile,
-        preview: URL.createObjectURL(compressedFile),
-      });
+    if (imageFiles.length !== files.length) {
+      setMessage("Some files were skipped because they aren't images.");
     }
 
-    updatePhotos([...photos, ...compressed]);
+    const selected = imageFiles.slice(0, remaining);
+
+    if (imageFiles.length > remaining) {
+      setMessage("Only 5 photos are allowed. Extra files were skipped.");
+    }
+
+    setProcessing(true);
+    const added: Photo[] = [];
+
+    try {
+      for (const file of selected) {
+        if (file.size > MAX_FILE_SIZE) {
+          setMessage(`${file.name} exceeds the 10 MB file-size limit.`);
+          continue;
+        }
+
+        try {
+          const compressedFile = await compressImage(file);
+
+          added.push({
+            file: compressedFile,
+            preview: URL.createObjectURL(compressedFile),
+          });
+        } catch {
+          setMessage(`Unable to process ${file.name}. Please try another image.`);
+        }
+      }
+
+      if (added.length > 0) {
+        updatePhotos([...photos, ...added]);
+      }
+    } finally {
+      setProcessing(false);
+    }
   }
 
-  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files || []);
+  async function handleFileChange(
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) {
+    const files = Array.from(event.target.files ?? []);
     await addFiles(files);
 
-    e.target.value = "";
+    // Allows selecting the same file again after removing it.
+    event.target.value = "";
   }
 
   async function openCamera() {
     setMessage("");
 
+    if (photos.length >= MAX_PHOTOS) {
+      setMessage("You can upload a maximum of 5 photos.");
+      return;
+    }
+
     if (!navigator.mediaDevices?.getUserMedia) {
-      setMessage("Camera is not supported on this device.");
+      setMessage("Camera access is not supported by this browser.");
       return;
     }
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: "user",
-        },
+        video: { facingMode: "user" },
         audio: false,
       });
 
       streamRef.current = stream;
       setCameraOpen(true);
     } catch {
-      setMessage("Camera permission was denied or unavailable.");
+      setMessage(
+        "Camera access was denied or is unavailable. Check your browser permissions.",
+      );
     }
   }
+
   useEffect(() => {
-    if (!cameraOpen || !videoRef.current || !streamRef.current) {
-      return;
-    }
+    if (!cameraOpen || !videoRef.current || !streamRef.current) return;
 
     const video = videoRef.current;
-
     video.srcObject = streamRef.current;
 
     void video.play().catch(() => {
-      setMessage("Unable to start camera preview.");
+      setMessage("Unable to start the camera preview.");
     });
 
     return () => {
@@ -157,26 +191,20 @@ export default function PhotoPicker({ onChange }: Props) {
   async function capturePhoto() {
     const video = videoRef.current;
 
-    if (!video) {
-      setMessage("Camera is not ready.");
-      return;
-    }
-
-    if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+    if (!video || video.readyState < 2 || !video.videoWidth) {
       setMessage("Camera is still loading. Please try again.");
       return;
     }
 
     try {
       const canvas = document.createElement("canvas");
-
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
 
       const context = canvas.getContext("2d");
 
       if (!context) {
-        setMessage("Unable to capture photo.");
+        setMessage("Unable to capture the photo.");
         return;
       }
 
@@ -187,7 +215,7 @@ export default function PhotoPicker({ onChange }: Props) {
       });
 
       if (!blob) {
-        setMessage("Unable to create photo.");
+        setMessage("Unable to create the photo.");
         return;
       }
 
@@ -195,102 +223,141 @@ export default function PhotoPicker({ onChange }: Props) {
         type: "image/jpeg",
       });
 
-      const compressedFile = await compressImage(file);
-
-      const photo = {
-        file: compressedFile,
-        preview: URL.createObjectURL(compressedFile),
-      };
-
-      if (photos.length >= 5) {
-        setMessage("Maximum 5 photos allowed.");
-        return;
-      }
-
-      const nextPhotos = [...photos, photo];
-
-      setPhotos(nextPhotos);
-      onChange(nextPhotos.map((item) => item.file));
-
-      console.log("BRULYS PHOTO CAPTURED:", compressedFile);
-
+      await addFiles([file]);
       closeCamera();
-    } catch (error) {
-      console.error("PHOTO CAPTURE ERROR:", error);
-      setMessage("Unable to capture photo.");
+    } catch {
+      setMessage("Unable to capture the photo. Please try again.");
     }
   }
 
   function removePhoto(index: number) {
-    URL.revokeObjectURL(photos[index].preview);
+    const removed = photos[index];
+    if (!removed) return;
 
+    URL.revokeObjectURL(removed.preview);
     updatePhotos(photos.filter((_, photoIndex) => photoIndex !== index));
+    setMessage("");
   }
 
   function makePrimary(index: number) {
-    const selected = photos[index];
+    if (!photos[index]) return;
 
-    if (!selected) {
-      return;
-    }
-
-    const reordered = [selected, ...photos.filter((_, i) => i !== index)];
+    const reordered = [
+      photos[index],
+      ...photos.filter((_, i) => i !== index),
+    ];
 
     updatePhotos(reordered);
   }
 
+  useEffect(() => {
+    return () => {
+      photos.forEach((photo) => URL.revokeObjectURL(photo.preview));
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+    // Preview URLs are cleaned up when this component unmounts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
-    <section>
-      <h2>Profile Photos</h2>
-
-      <p>Add up to 5 photos. Your first photo is your main profile photo.</p>
-
-      <div
-        style={{
-          display: "flex",
-          gap: "12px",
-          flexWrap: "wrap",
-        }}
-      >
-        {photos.map((photo, index) => (
-          <div key={photo.preview}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={photo.preview}
-              alt={`Profile ${index + 1}`}
-              width={120}
-              height={120}
-              style={{
-                objectFit: "cover",
-                borderRadius: "12px",
-              }}
+    <section className="photo-card">
+      <div className="photo-heading">
+        <div className="photo-heading-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect
+              x="3"
+              y="5"
+              width="18"
+              height="15"
+              rx="3"
+              stroke="currentColor"
+              strokeWidth="1.7"
             />
+            <circle
+              cx="12"
+              cy="12"
+              r="3.5"
+              stroke="currentColor"
+              strokeWidth="1.7"
+            />
+            <path
+              d="M8 5l1.5-2h5L16 5"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+            />
+          </svg>
+        </div>
 
-            <div>
-              {index === 0 ? (
-                <strong>Main Photo</strong>
-              ) : (
-                <button type="button" onClick={() => makePrimary(index)}>
-                  Make Main
-                </button>
-              )}
-
-              <button type="button" onClick={() => removePhoto(index)}>
-                Remove
-              </button>
-            </div>
-          </div>
-        ))}
+        <div>
+          <h3>Profile photos</h3>
+          <p>Add photos that show people who you are.</p>
+        </div>
       </div>
 
-      {photos.length < 5 && (
-        <div style={{ marginTop: "16px" }}>
-          <button type="button" onClick={() => fileInputRef.current?.click()}>
-            Upload Photo
+      <p className="photo-help">
+        Add up to 5 photos. Your first photo is your main profile photo.
+      </p>
+
+      {photos.length > 0 && (
+        <div className="photo-grid">
+          {photos.map((photo, index) => (
+            <div className="photo-item" key={photo.preview}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={photo.preview}
+                alt={`Profile photo ${index + 1}`}
+              />
+
+              {index === 0 && (
+                <span className="main-photo-badge">Main photo</span>
+              )}
+
+              <div className="photo-item-actions">
+                {index !== 0 && (
+                  <button
+                    type="button"
+                    onClick={() => makePrimary(index)}
+                    aria-label={`Make photo ${index + 1} the main photo`}
+                  >
+                    Make main
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="remove-photo"
+                  onClick={() => removePhoto(index)}
+                  aria-label={`Remove photo ${index + 1}`}
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {photos.length < MAX_PHOTOS && (
+        <div className="photo-actions">
+          <button
+            type="button"
+            className="upload-photo-button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={processing}
+          >
+            <span aria-hidden="true">↑</span>
+            {processing ? "Processing..." : "Upload photos"}
           </button>
 
-          <button type="button" onClick={openCamera}>
-            Take Photo
+          <button
+            type="button"
+            className="take-photo-button"
+            onClick={openCamera}
+            disabled={processing}
+          >
+            <span aria-hidden="true">◎</span>
+            Take photo
           </button>
 
           <input
@@ -304,35 +371,276 @@ export default function PhotoPicker({ onChange }: Props) {
         </div>
       )}
 
-      {message && <p>{message}</p>}
+      <p className="photo-count">{photos.length} of 5 photos selected</p>
+
+      {message && (
+        <p className="photo-message" role="status" aria-live="polite">
+          {message}
+        </p>
+      )}
 
       {cameraOpen && (
-        <div>
-          <h3>Take a Photo</h3>
+        <div className="camera-overlay">
+          <div
+            className="camera-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="camera-title"
+          >
+            <h3 id="camera-title">Take a photo</h3>
 
-          <video
-            ref={videoRef}
-            autoPlay
-            playsInline
-            muted
-            style={{
-              width: "100%",
-              maxWidth: "500px",
-              borderRadius: "16px",
-            }}
-          />
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className="camera-video"
+            />
 
-          <div>
-            <button type="button" onClick={capturePhoto}>
-              Capture
-            </button>
+            <div className="camera-actions">
+              <button
+                type="button"
+                className="upload-photo-button"
+                onClick={capturePhoto}
+              >
+                Capture photo
+              </button>
 
-            <button type="button" onClick={closeCamera}>
-              Cancel
-            </button>
+              <button
+                type="button"
+                className="take-photo-button"
+                onClick={closeCamera}
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       )}
+
+      <style jsx>{`
+        .photo-card {
+          box-sizing: border-box;
+          width: 100%;
+          padding: 24px;
+          border: 1px solid rgb(255 245 240 / 24%);
+          border-radius: 20px;
+          background: rgb(47 19 19 / 20%);
+        }
+
+        .photo-heading {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+        }
+
+        .photo-heading-icon {
+          display: grid;
+          flex-shrink: 0;
+          width: 46px;
+          height: 46px;
+          place-items: center;
+          border-radius: 14px;
+          background: rgb(244 213 160 / 14%);
+          color: #f4d5a0;
+        }
+
+        .photo-heading-icon svg {
+          width: 25px;
+          height: 25px;
+        }
+
+        .photo-heading h3 {
+          margin: 0 0 5px;
+          color: #fff8f5;
+          font-size: 19px;
+        }
+
+        .photo-heading p,
+        .photo-help {
+          margin: 0;
+          color: #f0dada;
+          font-size: 14px;
+          line-height: 1.6;
+        }
+
+        .photo-help {
+          margin-top: 18px;
+          margin-bottom: 18px;
+        }
+
+        .photo-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+          gap: 12px;
+          margin-bottom: 18px;
+        }
+
+        .photo-item {
+          position: relative;
+          min-width: 0;
+          overflow: hidden;
+          border: 1px solid rgb(255 255 255 / 20%);
+          border-radius: 14px;
+          background: rgb(30 12 12 / 25%);
+        }
+
+        .photo-item img {
+          display: block;
+          width: 100%;
+          aspect-ratio: 1;
+          object-fit: cover;
+        }
+
+        .main-photo-badge {
+          position: absolute;
+          top: 8px;
+          left: 8px;
+          padding: 5px 8px;
+          border-radius: 999px;
+          background: #fff1e8;
+          color: #713434;
+          font-size: 11px;
+          font-weight: 800;
+        }
+
+        .photo-item-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 5px;
+          padding: 8px;
+        }
+
+        .photo-item-actions button {
+          padding: 6px 8px;
+          border: 1px solid rgb(255 255 255 / 25%);
+          border-radius: 8px;
+          background: transparent;
+          color: #fff8f5;
+          font-size: 11px;
+          cursor: pointer;
+        }
+
+        .photo-item-actions .remove-photo {
+          color: #ffe0d7;
+        }
+
+        .photo-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+
+        .photo-actions button,
+        .camera-actions button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          min-height: 48px;
+          padding: 12px 18px;
+          border-radius: 12px;
+          font: inherit;
+          font-size: 14px;
+          font-weight: 800;
+          cursor: pointer;
+          transition:
+            background 160ms ease,
+            transform 160ms ease;
+        }
+
+        .upload-photo-button {
+          border: 1px solid #fff1e8;
+          background: #fff1e8;
+          color: #713434;
+        }
+
+        .take-photo-button {
+          border: 1px solid #f4d5a0;
+          background: transparent;
+          color: #fff8f5;
+        }
+
+        .photo-actions button:hover:not(:disabled),
+        .camera-actions button:hover {
+          transform: translateY(-1px);
+        }
+
+        .photo-actions button:disabled {
+          opacity: 0.6;
+          cursor: wait;
+        }
+
+        .photo-count {
+          margin: 14px 0 0;
+          color: #e9caca;
+          font-size: 12px;
+        }
+
+        .photo-message {
+          margin: 12px 0 0;
+          color: #fff1e8;
+          font-size: 13px;
+          line-height: 1.5;
+          overflow-wrap: anywhere;
+        }
+
+        .camera-overlay {
+          position: fixed;
+          z-index: 1000;
+          inset: 0;
+          display: grid;
+          place-items: center;
+          padding: 20px;
+          background: rgb(20 8 8 / 82%);
+        }
+
+        .camera-dialog {
+          box-sizing: border-box;
+          width: 100%;
+          max-width: 560px;
+          padding: 20px;
+          border: 1px solid rgb(255 255 255 / 20%);
+          border-radius: 20px;
+          background: #75403d;
+          box-shadow: 0 20px 70px rgb(0 0 0 / 30%);
+        }
+
+        .camera-dialog h3 {
+          margin: 0 0 16px;
+          color: #fff8f5;
+        }
+
+        .camera-video {
+          display: block;
+          width: 100%;
+          max-height: 60vh;
+          border-radius: 14px;
+          background: #241616;
+          object-fit: cover;
+        }
+
+        .camera-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-top: 16px;
+        }
+
+        @media (max-width: 480px) {
+          .photo-card {
+            padding: 17px;
+          }
+
+          .photo-actions button {
+            flex: 1;
+          }
+
+          .photo-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+      `}</style>
     </section>
   );
 }
