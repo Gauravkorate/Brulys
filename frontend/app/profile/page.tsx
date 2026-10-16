@@ -583,7 +583,7 @@ export default function Profile() {
           background-color: #fffaf8;
           color: #292020;
         }
-          
+
         body {
           margin: 0;
           background: #803c3c;
