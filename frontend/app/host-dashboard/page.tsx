@@ -276,6 +276,7 @@ export default function HostDashboard() {
                 lineHeight: 1.15,
                 letterSpacing: "-0.04em",
                 fontWeight: 800,
+                color: "#f2e205fc",
               }}
             >
               Host Dashboard
@@ -289,7 +290,7 @@ export default function HostDashboard() {
                 lineHeight: 1.7,
               }}
             >
-              Create activities and bring people together.
+              Host The Event....
             </p>
           </div>
 
