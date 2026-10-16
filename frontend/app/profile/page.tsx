@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -8,21 +7,72 @@ import PhotoPicker from "./PhotoPicker";
 const API_URL = "http://localhost:5000/api";
 
 const languagesList = [
-  "English", "Spanish", "Mandarin Chinese", "Hindi", "Arabic",
-  "Portuguese", "French", "Bengali", "Russian", "Urdu",
-  "Indonesian", "German", "Japanese", "Punjabi", "Marathi",
-  "Telugu", "Turkish", "Korean", "Vietnamese", "Italian",
-  "Tamil", "Persian", "Thai", "Gujarati", "Kannada",
-  "Malay", "Dutch", "Polish", "Ukrainian", "Romanian", "Swahili",
+  "English",
+  "Spanish",
+  "Mandarin Chinese",
+  "Hindi",
+  "Arabic",
+  "Portuguese",
+  "French",
+  "Bengali",
+  "Russian",
+  "Urdu",
+  "Indonesian",
+  "German",
+  "Japanese",
+  "Punjabi",
+  "Marathi",
+  "Telugu",
+  "Turkish",
+  "Korean",
+  "Vietnamese",
+  "Italian",
+  "Tamil",
+  "Persian",
+  "Thai",
+  "Gujarati",
+  "Kannada",
+  "Malay",
+  "Dutch",
+  "Polish",
+  "Ukrainian",
+  "Romanian",
+  "Swahili",
 ];
 
 const interestsList = [
-  "Travel", "Food", "Music", "Movies", "Gaming", "Photography",
-  "Sports", "Football", "Cricket", "Basketball", "Tennis",
-  "Fitness", "Gym", "Running", "Cycling", "Hiking", "Trekking",
-  "Dance", "Art", "Books", "Coding", "Technology", "Startups",
-  "Business", "Fashion", "Cars", "Nature", "Cooking", "Coffee",
-  "Nightlife", "Events", "Volunteering",
+  "Travel",
+  "Food",
+  "Music",
+  "Movies",
+  "Gaming",
+  "Photography",
+  "Sports",
+  "Football",
+  "Cricket",
+  "Basketball",
+  "Tennis",
+  "Fitness",
+  "Gym",
+  "Running",
+  "Cycling",
+  "Hiking",
+  "Trekking",
+  "Dance",
+  "Art",
+  "Books",
+  "Coding",
+  "Technology",
+  "Startups",
+  "Business",
+  "Fashion",
+  "Cars",
+  "Nature",
+  "Cooking",
+  "Coffee",
+  "Nightlife",
+  "Events",
+  "Volunteering",
 ];
 
 const lookingForList = [
@@ -37,8 +87,13 @@ const lookingForList = [
 ];
 
 const genderList = [
-  "Woman", "Man", "Non-binary", "Genderqueer", "Agender",
-  "Other", "Prefer not to say",
+  "Woman",
+  "Man",
+  "Non-binary",
+  "Genderqueer",
+  "Agender",
+  "Other",
+  "Prefer not to say",
 ];
 
 const questionList = [
@@ -69,16 +124,16 @@ export default function Profile() {
   const [message, setMessage] = useState("");
 
   const [form, setForm] = useState({
-  name: "",
-  gender: "",
-  city: "",
-  bio: "",
-  country: "",
-  sexualOrientation: "",
-  profession: "",
-  university: "",
-  company: "",
-});
+    name: "",
+    gender: "",
+    city: "",
+    bio: "",
+    country: "",
+    sexualOrientation: "",
+    profession: "",
+    university: "",
+    company: "",
+  });
 
   const [languages, setLanguages] = useState<string[]>([]);
   const [interests, setInterests] = useState<string[]>([]);
@@ -88,11 +143,7 @@ export default function Profile() {
     questionList.map((question) => ({ question, answer: "" })),
   );
 
-  const stepTitles = [
-    "Basic information",
-    "About you",
-    "Profile questions",
-  ];
+  const stepTitles = ["Basic information", "About you", "Profile questions"];
 
   function handleChange(
     e: React.ChangeEvent<
@@ -117,9 +168,7 @@ export default function Profile() {
 
   function updateQuestion(index: number, answer: string) {
     setQuestions((previous) =>
-      previous.map((item, i) =>
-        i === index ? { ...item, answer } : item,
-      ),
+      previous.map((item, i) => (i === index ? { ...item, answer } : item)),
     );
   }
 
@@ -136,30 +185,23 @@ export default function Profile() {
       if (
         !form.name.trim() ||
         !form.gender ||
-        !form.dateOfBirth ||
-        !form.city.trim()
+        !form.city.trim() ||
+        !form.country.trim() ||
+        !form.bio.trim()
       ) {
-        setMessage("Please complete your name, gender, date of birth, and city.");
+        setMessage("Please complete all required fields.");
         return;
       }
 
-      const dob = new Date(`${form.dateOfBirth}T00:00:00`);
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      if (Number.isNaN(dob.getTime()) || dob > today) {
-        setMessage("Please enter a valid date of birth.");
-        return;
-      }
 
       // Adjust this minimum-age rule if your product requirements differ.
       const minimumAgeDate = new Date();
       minimumAgeDate.setFullYear(minimumAgeDate.getFullYear() - 18);
 
-      if (dob > minimumAgeDate) {
-        setMessage("You must be at least 18 to create a BRULYS profile.");
-        return;
-      }
+
 
       goToStep(2);
       return;
@@ -299,9 +341,7 @@ export default function Profile() {
             {[1, 2, 3].map((number) => (
               <div
                 key={number}
-                className={`progress-segment ${
-                  number <= step ? "active" : ""
-                }`}
+                className={`progress-segment ${number <= step ? "active" : ""}`}
               />
             ))}
           </div>
@@ -310,7 +350,8 @@ export default function Profile() {
 
           <p className="step-description">
             {step === 1 && "First, let's get to know the basics about you."}
-            {step === 2 && "Share your interests and the connections you want to make."}
+            {step === 2 &&
+              "Share your interests and the connections you want to make."}
             {step === 3 && "Add a few answers to help people get to know you."}
           </p>
         </div>
@@ -358,7 +399,6 @@ export default function Profile() {
               id="profile-dob"
               type="date"
               name="dateOfBirth"
-              value={form.dateOfBirth}
               onChange={handleChange}
               max={new Date().toLocaleDateString("en-CA")}
               required
