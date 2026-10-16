@@ -1,10 +1,7 @@
 import type { Request, Response } from "express";
 import { prisma } from "../../lib/prisma.js";
 
-export async function uploadProfilePhotos(
-  req: Request,
-  res: Response
-) {
+export async function uploadProfilePhotos(req: Request, res: Response) {
   try {
     const profileId = req.params.profileId;
 
@@ -22,9 +19,29 @@ export async function uploadProfilePhotos(
       });
     }
 
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        message: "Authentication required",
+      });
+    }
+
     const profile = await prisma.profile.findUnique({
       where: { id: profileId },
     });
+
+    if (!profile) {
+      return res.status(404).json({
+        message: "Profile not found",
+      });
+    }
+
+    if (profile.userId !== userId) {
+      return res.status(403).json({
+        message: "You cannot upload photos to another user's profile",
+      });
+    }
 
     if (!profile) {
       return res.status(404).json({
@@ -51,8 +68,8 @@ export async function uploadProfilePhotos(
             isPrimary: existingCount === 0 && index === 0,
             position: existingCount + index,
           },
-        })
-      )
+        }),
+      ),
     );
 
     return res.status(201).json({
