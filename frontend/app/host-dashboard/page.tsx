@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -69,10 +68,12 @@ const buttonStyle = {
 export default function HostDashboard() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
-  const [expandedActivityId, setExpandedActivityId] =
-    useState<string | null>(null);
-  const [expandedProfileId, setExpandedProfileId] =
-    useState<string | null>(null);
+  const [expandedActivityId, setExpandedActivityId] = useState<string | null>(
+    null,
+  );
+  const [expandedProfileId, setExpandedProfileId] = useState<string | null>(
+    null,
+  );
   const [message, setMessage] = useState("");
   const [updatingRequest, setUpdatingRequest] = useState<string | null>(null);
 
@@ -95,9 +96,7 @@ export default function HostDashboard() {
       .then((data) => setActivities(data))
       .catch((error) => {
         setMessage(
-          error instanceof Error
-            ? error.message
-            : "Unable to load dashboard",
+          error instanceof Error ? error.message : "Unable to load dashboard",
         );
       })
       .finally(() => setLoading(false));
@@ -145,8 +144,7 @@ export default function HostDashboard() {
     minHeight: "calc(100vh - 84px)",
     padding: "42px 24px 80px",
     color: "#29243b",
-    background:
-      "radial-gradient(ellipse at 8% 0%, rgba(180,156,255,0.17), transparent 34%), #faf9fd",
+    background: "#803c3c",
   };
 
   if (loading) {
@@ -651,17 +649,13 @@ export default function HostDashboard() {
                           </p>
 
                           <p style={{ margin: 0 }}>
-                            <strong style={{ color: "#29243b" }}>
-                              Start:
-                            </strong>{" "}
+                            <strong style={{ color: "#29243b" }}>Start:</strong>{" "}
                             {new Date(activity.startsAt).toLocaleString()}
                           </p>
 
                           {activity.endsAt && (
                             <p style={{ margin: 0 }}>
-                              <strong style={{ color: "#29243b" }}>
-                                End:
-                              </strong>{" "}
+                              <strong style={{ color: "#29243b" }}>End:</strong>{" "}
                               {new Date(activity.endsAt).toLocaleString()}
                             </p>
                           )}
@@ -868,9 +862,7 @@ export default function HostDashboard() {
 
                                       {profile.sexualOrientation && (
                                         <p>
-                                          <strong>
-                                            Sexual orientation:
-                                          </strong>{" "}
+                                          <strong>Sexual orientation:</strong>{" "}
                                           {profile.sexualOrientation}
                                         </p>
                                       )}
@@ -983,7 +975,9 @@ export default function HostDashboard() {
                                                 }}
                                               >
                                                 <strong>{item.question}</strong>
-                                                <p style={{ margin: "4px 0 0" }}>
+                                                <p
+                                                  style={{ margin: "4px 0 0" }}
+                                                >
                                                   {item.answer}
                                                 </p>
                                               </div>
