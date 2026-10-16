@@ -110,6 +110,57 @@ const orientationList = [
 export default function Profile() {
   const router = useRouter();
   const [, setPhotos] = useState<File[]>([]);
+  const [step, setStep] = useState(1);
+
+  const stepTitles = [
+    "Basic information",
+    "Education & languages",
+    "Interests & goals",
+    "Location & notifications",
+  ];
+
+  function nextStep() {
+    setMessage("");
+
+    if (step === 1) {
+      if (
+        !form.name.trim() ||
+        !form.gender ||
+        !form.bio.trim() ||
+        !form.city.trim() ||
+        !form.country.trim()
+      ) {
+        setMessage("Please complete all required fields.");
+        return;
+      }
+    }
+
+    if (step === 2 && languages.length === 0) {
+      setMessage("Please select at least one language.");
+      return;
+    }
+
+    if (step === 3) {
+      if (interests.length === 0) {
+        setMessage("Please select at least one interest.");
+        return;
+      }
+
+      if (lookingFor.length === 0) {
+        setMessage("Please select what you are looking for.");
+        return;
+      }
+    }
+
+    setStep((current) => Math.min(current + 1, 4));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function previousStep() {
+    setMessage("");
+    setStep((current) => Math.max(current - 1, 1));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   const [form, setForm] = useState({
     name: "",
