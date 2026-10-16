@@ -496,6 +496,30 @@ export default function Profile() {
       <p>Tell people a little about yourself.</p>
 
       <form onSubmit={handleSubmit}>
+        <div className="wizard-header">
+          <p className="wizard-count">STEP {step} OF 4</p>
+
+          <div className="wizard-progress">
+            {[1, 2, 3, 4].map((number) => (
+              <div
+                key={number}
+                className={`wizard-progress-segment ${
+                  number <= step ? "active" : ""
+                }`}
+              />
+            ))}
+          </div>
+
+          <h2>{stepTitles[step - 1]}</h2>
+
+          <p className="wizard-description">
+            {step === 1 && "Let's start with the basics about you."}
+            {step === 2 && "Tell us about your background and languages."}
+            {step === 3 && "Find people who share your interests."}
+            {step === 4 &&
+              "Choose optional settings for your BRULYS experience."}
+          </p>
+        </div>
         <PhotoPicker onChange={setPhotos} />
         <h2>Basic Information</h2>
 
