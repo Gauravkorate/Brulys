@@ -1,44 +1,98 @@
+
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "../../lib/prisma.js";
+
+function isAdult(dateOfBirth: Date): boolean {
+  const today = new Date();
+
+  let age = today.getFullYear() - dateOfBirth.getFullYear();
+
+  const birthdayHasNotOccurred =
+    today.getMonth() < dateOfBirth.getMonth() ||
+    (today.getMonth() === dateOfBirth.getMonth() &&
+      today.getDate() < dateOfBirth.getDate());
+
+  if (birthdayHasNotOccurred) {
+    age--;
+  }
+
+  return age >= 18;
+}
 
 export async function createSignup(data: {
   email: string;
   password: string;
   dateOfBirth: string;
 }) {
+  const email = data.email.trim().toLowerCase();
+  const dateOfBirth = new Date(`${data.dateOfBirth}T00:00:00.000Z`);
+
+  if (
+    Number.isNaN(dateOfBirth.getTime()) ||
+    dateOfBirth.toISOString().slice(0, 10) !== data.dateOfBirth
+  ) {
+    throw new Error("Enter a valid date of birth");
+  }
+
+  if (!isAdult(dateOfBirth)) {
+    throw new Error("You must be at least 18 years old to sign up");
+  }
+
   const exists = await prisma.user.findUnique({
-    where: { email: data.email },
+    where: { email },
+    select: { id: true },
   });
 
   if (exists) {
     throw new Error("Email already registered");
   }
 
-  const user = await prisma.user.create({
-    data: {
-      email: data.email,
-      passwordHash: await bcrypt.hash(data.password, 10),
-      dateOfBirth: new Date(data.dateOfBirth),
-    },
-  });
-
+  const passwordHash = await bcrypt.hash(data.password, 10);
   const otp = crypto.randomInt(100000, 1000000).toString();
+  const codeHash = await bcrypt.hash(otp, 10);
+  const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
-  await prisma.otpVerification.create({
-    data: {
+  try {
+    const user = await prisma.$transaction(async (tx) => {
+      const createdUser = await tx.user.create({
+        data: {
+          email,
+          passwordHash,
+          dateOfBirth,
+        },
+      });
+
+      await tx.otpVerification.create({
+        data: {
+          userId: createdUser.id,
+          codeHash,
+          expiresAt,
+        },
+      });
+
+      return createdUser;
+    });
+
+    if (process.env.NODE_ENV !== "production") {
+      console.info(`[DEV ONLY] OTP for ${user.email}: ${otp}`);
+    }
+
+    return {
+      message: "Signup successful. Verify OTP.",
       userId: user.id,
-      codeHash: await bcrypt.hash(otp, 10),
-      expiresAt: new Date(Date.now() + 5 * 60 * 1000),
-    },
-  });
+    };
+  } catch (error) {
+    // Prisma unique-constraint violation.
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002"
+    ) {
+      throw new Error("Email already registered");
+    }
 
-  if (process.env.NODE_ENV !== "production") {
-    console.info(`[DEV ONLY] OTP for ${user.email}: ${otp}`);
+    throw error;
   }
-
-  return {
-    message: "Signup successful. Verify OTP.",
-    userId: user.id,
-  };
 }
