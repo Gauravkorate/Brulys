@@ -286,8 +286,8 @@ export default function HostDashboard() {
             <p
               style={{
                 margin: "12px 0 0",
-                color: "#777187",
-                fontSize: 15,
+                color: "#06040c",
+                fontSize: 19,
                 lineHeight: 1.7,
               }}
             >
@@ -346,18 +346,20 @@ export default function HostDashboard() {
             <h2
               style={{
                 margin: 0,
-                fontSize: 21,
+                fontSize: 26,
                 fontWeight: 800,
                 letterSpacing: "-0.025em",
+                color: "#3ae108",
+                fontFamily: "'Playfair Display', serif",
               }}
             >
-              Your Activities
+              Hosted Eventss....
             </h2>
             <p
               style={{
                 margin: "7px 0 0",
-                color: "#817b90",
-                fontSize: 14,
+                color: "#030303",
+                fontSize: 24,
               }}
             >
               Select an activity to view its details and join requests.
@@ -369,9 +371,9 @@ export default function HostDashboard() {
               style={{
                 padding: "54px 20px",
                 textAlign: "center",
-                border: "1px dashed #dcd3f0",
+                border: "1px dashed #e7e6f3",
                 borderRadius: 24,
-                background: "rgba(255,255,255,0.55)",
+                background: "rgba(255, 255, 255, 0.55)",
               }}
             >
               <div
@@ -383,7 +385,7 @@ export default function HostDashboard() {
                   margin: "0 auto 18px",
                   borderRadius: 22,
                   background: "#f0eaff",
-                  color: "#7550c5",
+                  color: "#c550bd",
                   fontSize: 28,
                 }}
               >
