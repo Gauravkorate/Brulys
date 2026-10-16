@@ -217,7 +217,7 @@ export default function Profile() {
     }
   }
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) 
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setMessage("");
 
