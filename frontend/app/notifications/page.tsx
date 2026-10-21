@@ -241,11 +241,11 @@ export default function NotificationsPage() {
           </div>
 
           {loading && (
-            <div className="state-card" role="status">
+            <output className="state-card" aria-live="polite">
               <div className="loading-spinner" />
               <h3>Loading notifications</h3>
               <p>Getting your latest updates...</p>
-            </div>
+            </output>
           )}
 
           {!loading && !error && notifications.length === 0 && (
