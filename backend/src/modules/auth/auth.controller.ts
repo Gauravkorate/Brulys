@@ -17,6 +17,17 @@ const cookieOptions = {
   maxAge: SESSION_DURATION_MS,
 };
 
+function getLoginErrorStatus(message: string): number {
+  if (
+    message === "Invalid email or password" ||
+    message === "Please verify your account first"
+  ) {
+    return 401;
+  }
+
+  return 500;
+}
+
 export async function loginController(req: Request, res: Response) {
   try {
     const { email, password } = req.body ?? {};
@@ -40,13 +51,12 @@ export async function loginController(req: Request, res: Response) {
       message: "Login successful",
       user: result.user,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Error) {
-      if (
-        error.message === "Invalid email or password" ||
-        error.message === "Please verify your account first"
-      ) {
-        return res.status(401).json({
+      const status = getLoginErrorStatus(error.message);
+
+      if (status === 401) {
+        return res.status(status).json({
           message: error.message,
         });
       }
@@ -60,7 +70,7 @@ export async function loginController(req: Request, res: Response) {
   }
 }
 
-export async function meController(req: Request, res: Response) {
+export function meController(req: Request, res: Response) {
   return res.status(200).json({
     user: req.user,
   });
