@@ -552,9 +552,7 @@ export default function ActivityDetailsPage() {
           )}
 
         {hostBlocked && (
-          <p role="status">
-            You blocked this host. New join requests are disabled.
-          </p>
+          <output aria-live="polite">{message}</output>
         )}
 
         {activity.availableSpots <= 0 && (
