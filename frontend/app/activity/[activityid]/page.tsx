@@ -562,7 +562,7 @@ export default function ActivityDetailsPage() {
         )}
 
         {message && (
-          <p role="status" aria-live="polite">
+          <output aria-live="polite">
             {message}
             {message === "Authentication required" && (
               <>
@@ -570,7 +570,7 @@ export default function ActivityDetailsPage() {
                 <Link href="/login">Please log in.</Link>
               </>
             )}
-          </p>
+          </output>
         )}
       </section>
     </main>
