@@ -22,6 +22,14 @@ type BlockedEntry = {
   };
 };
 
+function getPhotoUrl(url: string): string {
+  if (/^https?:\/\//i.test(url)) {
+    return url;
+  }
+
+  return `${API}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
 export default function BlockedUsersPage() {
   const [users, setUsers] = useState<BlockedEntry[]>([]);
   const [loading, setLoading] = useState(true);
