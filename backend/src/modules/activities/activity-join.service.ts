@@ -220,10 +220,10 @@ export async function reviewActivityRequest(
             OR: [
               {
                 blockerId: hostId,
-                blockedId: request.requesterId,
+                blockedId: currentRequest.requesterId,
               },
               {
-                blockerId: request.requesterId,
+                blockerId: currentRequest.requesterId,
                 blockedId: hostId,
               },
             ],
@@ -277,12 +277,12 @@ export async function reviewActivityRequest(
 
       await tx.notification.create({
         data: {
-          userId: request.requesterId,
+          userId: currentRequest.requesterId,
           type: details.type,
           title: details.title,
-          message: `Your request to join "${activity.title}" ${details.messageSuffix}`,
-          activityId: activity.id,
-          joinRequestId: request.id,
+          message: `Your request to join "${currentActivity.title}" ${details.messageSuffix}`,
+          activityId: currentActivity.id,
+          joinRequestId: currentRequest.id,
         },
       });
     }
