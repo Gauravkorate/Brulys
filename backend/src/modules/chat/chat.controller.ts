@@ -1,19 +1,27 @@
 import type { Request, Response } from "express";
-
 import { getChatMessages, sendChatMessage } from "./chat.service.js";
+
+function getChatErrorStatus(message: string): number {
+  if (message === "Connection not found") {
+    return 404;
+  }
+
+  if (message.includes("blocked")) {
+    return 403;
+  }
+
+  if (message.includes("between 1 and 2000")) {
+    return 400;
+  }
+
+  return 500;
+}
 
 function handleChatError(error: unknown, res: Response) {
   const message =
     error instanceof Error ? error.message : "Chat request failed";
 
-  const status =
-    message === "Connection not found"
-      ? 404
-      : message.includes("blocked")
-        ? 403
-        : message.includes("between 1 and 2000")
-          ? 400
-          : 500;
+  const status = getChatErrorStatus(message);
 
   return res.status(status).json({ message });
 }
@@ -42,7 +50,7 @@ export async function getChatMessagesController(req: Request, res: Response) {
       count: messages.length,
       messages,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     return handleChatError(error, res);
   }
 }
@@ -77,7 +85,7 @@ export async function sendChatMessageController(req: Request, res: Response) {
       message: "Message sent successfully",
       chatMessage,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     return handleChatError(error, res);
   }
 }
