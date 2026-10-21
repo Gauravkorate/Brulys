@@ -1,4 +1,3 @@
-
 import { z } from "zod";
 
 const requiredText = (maxLength: number, fieldName: string) =>
@@ -14,27 +13,21 @@ const dateTimeSchema = z
   .min(1, "Date and time are required")
   .refine(
     (value) => !Number.isNaN(Date.parse(value)),
-    "Enter a valid date and time"
+    "Enter a valid date and time",
   );
 
 const optionalDateTimeSchema = z.preprocess(
-  (value) =>
-    typeof value === "string" && value.trim() === ""
-      ? null
-      : value,
-  z.union([dateTimeSchema, z.null()]).optional()
+  (value) => (typeof value === "string" && value.trim() === "" ? null : value),
+  z.union([dateTimeSchema, z.null()]).optional(),
 );
 
 const optionalText = (maxLength: number) =>
   z.preprocess(
     (value) =>
-      typeof value === "string" && value.trim() === ""
-        ? null
-        : value,
-    z.union([
-      z.string().trim().max(maxLength, "Text is too long"),
-      z.null(),
-    ]).optional()
+      typeof value === "string" && value.trim() === "" ? null : value,
+    z
+      .union([z.string().trim().max(maxLength, "Text is too long"), z.null()])
+      .optional(),
   );
 
 const idSchema = z
@@ -63,13 +56,11 @@ export const activityCreateBodySchema = z
 
     latitude: z
       .number()
-      .finite()
       .min(-90, "Latitude must be at least -90")
       .max(90, "Latitude cannot exceed 90"),
 
     longitude: z
       .number()
-      .finite()
       .min(-180, "Longitude must be at least -180")
       .max(180, "Longitude cannot exceed 180"),
 
