@@ -1,10 +1,6 @@
-
 import { prisma } from "../../lib/prisma.js";
 
-export async function blockUser(
-  blockerId: string,
-  blockedId: string,
-) {
+export async function blockUser(blockerId: string, blockedId: string) {
   if (blockerId === blockedId) {
     throw new Error("You cannot block yourself");
   }
@@ -20,7 +16,7 @@ export async function blockUser(
     }),
   ]);
 
-  if (!blocker || blocker.status !== "ACTIVE") {
+  if (blocker?.status !== "ACTIVE") {
     throw new Error("Verified account required");
   }
 
@@ -59,10 +55,7 @@ export async function blockUser(
   });
 }
 
-export async function unblockUser(
-  blockerId: string,
-  blockedId: string,
-) {
+export async function unblockUser(blockerId: string, blockedId: string) {
   const result = await prisma.userBlock.deleteMany({
     where: {
       blockerId,
@@ -151,7 +144,7 @@ export async function createSafetyReport(
     },
   });
 
-  if (!reporter || reporter.status !== "ACTIVE") {
+  if (reporter?.status !== "ACTIVE") {
     throw new Error("Verified account required");
   }
 
