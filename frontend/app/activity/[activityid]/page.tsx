@@ -244,7 +244,7 @@ export default function ActivityDetailsPage() {
     return (
       <main style={{ padding: 30 }}>
         <h1>Unable to load activity</h1>
-        <p role="status">{message}</p>
+        <output aria-live="polite">{message}</output>
         <p>
           <Link href="/login">Go to login</Link>
           {" · "}
@@ -552,9 +552,9 @@ export default function ActivityDetailsPage() {
           )}
 
         {hostBlocked && (
-          <p role="status">
+          <output aria-live="polite">
             You blocked this host. New join requests are disabled.
-          </p>
+          </output>
         )}
 
         {activity.availableSpots <= 0 && (
