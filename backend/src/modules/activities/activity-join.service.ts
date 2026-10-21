@@ -1,4 +1,3 @@
-
 import { prisma } from "../../lib/prisma.js";
 
 const ACTIVE_STATUS = "ACTIVE";
@@ -116,10 +115,7 @@ export async function requestToJoinActivity(
   return joinRequest;
 }
 
-export async function getActivityRequests(
-  activityId: string,
-  hostId: string,
-) {
+export async function getActivityRequests(activityId: string, hostId: string) {
   const activity = await prisma.activity.findUnique({
     where: { id: activityId },
     select: { id: true, hostId: true },
@@ -194,6 +190,9 @@ export async function reviewActivityRequest(
     if (request.status !== PENDING_STATUS) {
       throw new Error("This request has already been reviewed");
     }
+    // Keep non-null references for the nested helper functions.
+    const currentActivity = activity;
+    const currentRequest = request;
 
     const isAccepted = decision === ACCEPTED_STATUS;
 
@@ -202,10 +201,7 @@ export async function reviewActivityRequest(
         return;
       }
 
-      if (
-        activity.status !== "OPEN" ||
-        activity.startsAt <= new Date()
-      ) {
+      if (activity.status !== "OPEN" || activity.startsAt <= new Date()) {
         throw new Error("Activity is no longer accepting participants");
       }
 
