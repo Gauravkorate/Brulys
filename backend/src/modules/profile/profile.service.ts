@@ -1,4 +1,3 @@
-
 import { prisma } from "../../lib/prisma.js";
 
 type CreateProfileInput = {
@@ -20,10 +19,7 @@ type CreateProfileInput = {
   }[];
 };
 
-export async function createProfile(
-  userId: string,
-  data: CreateProfileInput,
-) {
+function validateRequiredFields(data: CreateProfileInput): void {
   if (
     !data.name?.trim() ||
     !data.gender?.trim() ||
@@ -31,15 +27,17 @@ export async function createProfile(
     !data.city?.trim() ||
     !data.country?.trim()
   ) {
-    throw new Error("Please complete all required profile fields");
+    throw new TypeError("Please complete all required profile fields");
   }
+}
 
+function validateSelections(data: CreateProfileInput): void {
   if (
     !Array.isArray(data.languages) ||
     !Array.isArray(data.interests) ||
     !Array.isArray(data.lookingFor)
   ) {
-    throw new Error("Invalid profile selections");
+    throw new TypeError("Invalid profile selections");
   }
 
   if (
@@ -47,22 +45,32 @@ export async function createProfile(
     data.interests.length === 0 ||
     data.lookingFor.length === 0
   ) {
-    throw new Error(
+    throw new TypeError(
       "Select at least one language, interest, and preference",
     );
   }
+}
+
+function validateQuestions(data: CreateProfileInput): void {
+  if (data.questions === undefined) {
+    return;
+  }
 
   if (
-    data.questions !== undefined &&
-    (!Array.isArray(data.questions) ||
-      data.questions.some(
-        (item) =>
-          typeof item.question !== "string" ||
-          typeof item.answer !== "string",
-      ))
+    !Array.isArray(data.questions) ||
+    data.questions.some(
+      (item) =>
+        typeof item.question !== "string" || typeof item.answer !== "string",
+    )
   ) {
-    throw new Error("Invalid profile questions");
+    throw new TypeError("Invalid profile questions");
   }
+}
+
+export async function createProfile(userId: string, data: CreateProfileInput) {
+  validateRequiredFields(data);
+  validateSelections(data);
+  validateQuestions(data);
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
