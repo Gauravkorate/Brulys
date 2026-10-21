@@ -68,7 +68,7 @@ export default function NotificationsPage() {
           credentials: "include",
         });
 
-        const data = await response.json();
+        const data = await readResponse(response);
 
         if (!response.ok) {
           throw new Error(data.message || "Unable to load notifications");
