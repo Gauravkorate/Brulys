@@ -46,10 +46,7 @@ export async function blockUserController(req: Request, res: Response) {
 
 export async function unblockUserController(req: Request, res: Response) {
   try {
-    const result = await unblockUser(
-      req.user!.id,
-      req.params.userId as string,
-    );
+    const result = await unblockUser(req.user!.id, req.params.userId as string);
 
     return res.json(result);
   } catch (error: unknown) {
@@ -75,10 +72,7 @@ export async function createSafetyReportController(
   res: Response,
 ) {
   try {
-    const result = await createSafetyReport({
-      reporterId: req.user!.id,
-      ...req.body,
-    });
+    const result = await createSafetyReport(req.user!.id, req.body);
 
     return res.status(201).json(result);
   } catch (error: unknown) {
