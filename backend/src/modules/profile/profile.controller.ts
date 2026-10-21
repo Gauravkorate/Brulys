@@ -1,11 +1,23 @@
-
 import type { Request, Response } from "express";
 import { createProfile } from "./profile.service.js";
 
-export async function createProfileController(
-  req: Request,
-  res: Response,
-) {
+function getProfileErrorStatus(message: string): number {
+  if (message === "User not found") {
+    return 404;
+  }
+
+  if (message === "Please verify your OTP first") {
+    return 403;
+  }
+
+  if (message === "Profile already exists") {
+    return 409;
+  }
+
+  return 400;
+}
+
+export async function createProfileController(req: Request, res: Response) {
   const userId = req.user?.id;
 
   if (!userId) {
@@ -21,20 +33,11 @@ export async function createProfileController(
       message: "Profile created successfully",
       profile,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     const message =
-      error instanceof Error
-        ? error.message
-        : "Profile creation failed";
+      error instanceof Error ? error.message : "Profile creation failed";
 
-    const status =
-      message === "User not found"
-        ? 404
-        : message === "Please verify your OTP first"
-          ? 403
-          : message === "Profile already exists"
-            ? 409
-            : 400;
+    const status = getProfileErrorStatus(message);
 
     return res.status(status).json({ message });
   }
