@@ -201,7 +201,10 @@ export async function reviewActivityRequest(
         return;
       }
 
-      if (activity.status !== "OPEN" || activity.startsAt <= new Date()) {
+      if (
+        currentActivity.status !== "OPEN" ||
+        currentActivity.startsAt <= new Date()
+      ) {
         throw new Error("Activity is no longer accepting participants");
       }
 
