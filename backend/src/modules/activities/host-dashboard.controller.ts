@@ -1,6 +1,18 @@
 import type { Request, Response } from "express";
 import { getHostDashboard } from "./host-dashboard.service.js";
 
+function getHostDashboardErrorStatus(message: string): number {
+  if (message === "Host not found") {
+    return 404;
+  }
+
+  if (message === "Verified account required") {
+    return 403;
+  }
+
+  return 500;
+}
+
 export async function getHostDashboardController(req: Request, res: Response) {
   const hostId = req.user?.id;
 
@@ -23,19 +35,12 @@ export async function getHostDashboardController(req: Request, res: Response) {
       count: activities.length,
       activities,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     const message =
       error instanceof Error ? error.message : "Unable to load host dashboard";
 
-    const status =
-      message === "Host not found"
-        ? 404
-        : message === "Verified account required"
-          ? 403
-          : 500;
+    const status = getHostDashboardErrorStatus(message);
 
-    return res.status(status).json({
-      message,
-    });
+    return res.status(status).json({ message });
   }
 }
