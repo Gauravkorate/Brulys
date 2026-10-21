@@ -237,7 +237,7 @@ export async function reviewActivityRequest(
       }
 
       // Capacity includes the host, so reserve one place for them.
-      if (acceptedCount >= activity.capacity - 1) {
+      if (acceptedCount >= currentActivity.capacity - 1) {
         throw new Error("Activity is full");
       }
     }
@@ -248,12 +248,12 @@ export async function reviewActivityRequest(
       }
 
       const userAId =
-        activity.hostId < request.requesterId
+        activity.hostId < currentRequest.requesterId
           ? activity.hostId
           : request.requesterId;
 
       const userBId =
-        activity.hostId < request.requesterId
+        activity.hostId < currentRequest.requesterId
           ? request.requesterId
           : activity.hostId;
 
