@@ -248,14 +248,14 @@ export async function reviewActivityRequest(
       }
 
       const userAId =
-        activity.hostId < currentRequest.requesterId
-          ? activity.hostId
-          : request.requesterId;
+        currentActivity.hostId < currentRequest.requesterId
+          ? currentActivity.hostId
+          : currentRequest.requesterId;
 
       const userBId =
-        activity.hostId < currentRequest.requesterId
-          ? request.requesterId
-          : activity.hostId;
+        currentActivity.hostId < currentRequest.requesterId
+          ? currentRequest.requesterId
+          : currentActivity.hostId;
 
       await tx.connection.upsert({
         where: {
