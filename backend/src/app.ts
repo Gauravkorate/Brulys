@@ -155,7 +155,7 @@ app.use("/api/signup/verify-otp", otpLimiter);
 // Limit POST /api/signup without also counting OTP requests
 // against the signup-creation limit.
 app.use("/api/signup", (req, res, next) => {
-  const pathname = (req.originalUrl.split("?")[0] ?? "").replace(/\/+$/, "");
+  const pathname = req.originalUrl.split("?")[0];
 
   if (req.method === "POST" && pathname === "/api/signup") {
     return signupLimiter(req, res, next);
