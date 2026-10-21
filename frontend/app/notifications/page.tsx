@@ -101,52 +101,48 @@ export default function NotificationsPage() {
     };
   }, []);
 
-  
-async function markAsRead(notification: NotificationItem) {
-  if (notification.readAt || markingId === notification.id || markingAll) {
-    return;
-  }
-
-  setMarkingId(notification.id);
-  setError("");
-
-  try {
-    const response = await fetch(
-      `${API}/api/notifications/${encodeURIComponent(notification.id)}/read`,
-      {
-        method: "PATCH",
-        credentials: "include",
-      },
-    );
-
-    const data = await readResponse(response);
-
-    if (!response.ok) {
-      throw new Error(
-        data.message || "Unable to mark notification as read",
-      );
+  async function markAsRead(notification: NotificationItem) {
+    if (notification.readAt || markingId === notification.id || markingAll) {
+      return;
     }
 
-    const readAt = data.notification?.readAt || new Date().toISOString();
+    setMarkingId(notification.id);
+    setError("");
 
-    setNotifications((current) =>
-      current.map((item) =>
-        item.id === notification.id ? { ...item, readAt } : item,
-      ),
-    );
+    try {
+      const response = await fetch(
+        `${API}/api/notifications/${encodeURIComponent(notification.id)}/read`,
+        {
+          method: "PATCH",
+          credentials: "include",
+        },
+      );
 
-    setUnreadCount((current) => Math.max(0, current - 1));
-  } catch (err) {
-    setError(
-      err instanceof Error
-        ? err.message
-        : "Unable to mark notification as read",
-    );
-  } finally {
-    setMarkingId(null);
+      const data = await readResponse(response);
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to mark notification as read");
+      }
+
+      const readAt = data.notification?.readAt || new Date().toISOString();
+
+      setNotifications((current) =>
+        current.map((item) =>
+          item.id === notification.id ? { ...item, readAt } : item,
+        ),
+      );
+
+      setUnreadCount((current) => Math.max(0, current - 1));
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to mark notification as read",
+      );
+    } finally {
+      setMarkingId(null);
+    }
   }
-}
-
 
   async function markAllAsRead() {
     if (unreadCount === 0) return;
@@ -208,11 +204,11 @@ async function markAsRead(notification: NotificationItem) {
               Updates about your activities, requests, and connections.
             </p>
 
-            <div className="unread-summary" role="status">
-              <span className="unread-dot" />
+            <output className="unread-summary" aria-live="polite">
+              <span className="unread-dot" aria-hidden="true" />
               You have <strong>{unreadCount}</strong> unread{" "}
               {unreadCount === 1 ? "notification" : "notifications"}
-            </div>
+            </output>
           </div>
 
           <button
