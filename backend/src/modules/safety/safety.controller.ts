@@ -7,22 +7,30 @@ import {
   createSafetyReport,
 } from "./safety.service.js";
 
+const NOT_FOUND_MESSAGES = [
+  "User not found",
+  "Reported user not found",
+  "Activity not found",
+  "Blocked user not found",
+];
+
+function getSafetyErrorStatus(message: string): number {
+  if (NOT_FOUND_MESSAGES.includes(message)) {
+    return 404;
+  }
+
+  if (message === "Verified account required") {
+    return 403;
+  }
+
+  return 400;
+}
+
 function handleSafetyError(error: unknown, res: Response) {
   const message =
     error instanceof Error ? error.message : "Safety request failed";
 
-  const notFoundMessages = [
-    "User not found",
-    "Reported user not found",
-    "Activity not found",
-    "Blocked user not found",
-  ];
-
-  const status = notFoundMessages.includes(message)
-    ? 404
-    : message === "Verified account required"
-      ? 403
-      : 400;
+  const status = getSafetyErrorStatus(message);
 
   return res.status(status).json({ message });
 }
@@ -46,7 +54,7 @@ export async function blockUserController(req: Request, res: Response) {
   try {
     const result = await blockUser(blockerId, blockedId);
     return res.status(200).json(result);
-  } catch (error) {
+  } catch (error: unknown) {
     return handleSafetyError(error, res);
   }
 }
@@ -70,7 +78,7 @@ export async function unblockUserController(req: Request, res: Response) {
   try {
     const result = await unblockUser(blockerId, blockedId);
     return res.status(200).json(result);
-  } catch (error) {
+  } catch (error: unknown) {
     return handleSafetyError(error, res);
   }
 }
@@ -91,7 +99,7 @@ export async function getBlockedUsersController(req: Request, res: Response) {
       count: users.length,
       users,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     return res.status(500).json({
       message:
         error instanceof Error ? error.message : "Unable to load blocked users",
@@ -142,7 +150,7 @@ export async function createSafetyReportController(
       message: "Report submitted successfully",
       report,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     return handleSafetyError(error, res);
   }
 }
