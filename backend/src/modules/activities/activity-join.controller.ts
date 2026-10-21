@@ -6,30 +6,43 @@ import {
   withdrawJoinRequest,
 } from "./activity-join.service.js";
 
+function getErrorStatus(message: string): number {
+  if (
+    message === "Activity not found" ||
+    message === "Join request not found"
+  ) {
+    return 404;
+  }
+
+  if (
+    message === "Verified account required" ||
+    message.includes("Only the host")
+  ) {
+    return 403;
+  }
+
+  if (
+    message.includes("already") ||
+    message.includes("Only pending") ||
+    message === "Activity is full" ||
+    message.includes("blocked") ||
+    message.includes("no longer")
+  ) {
+    return 409;
+  }
+
+  return 400;
+}
+
 function errorResponse(error: unknown, res: Response) {
   const message = error instanceof Error ? error.message : "Request failed";
 
-  const status =
-    message === "Activity not found" || message === "Join request not found"
-      ? 404
-      : message === "Verified account required" ||
-          message.includes("Only the host")
-        ? 403
-        : message.includes("already") ||
-            message.includes("Only pending") ||
-            message === "Activity is full" ||
-            message.includes("blocked") ||
-            message.includes("no longer") 
-          ? 409
-          : 400;
-
-  return res.status(status).json({ message });
+  return res.status(getErrorStatus(message)).json({ message });
 }
 
 export async function joinActivityController(req: Request, res: Response) {
   const activityId = req.params.activityId;
   const { message } = req.body ?? {};
-
   const requesterId = req.user?.id;
 
   if (!requesterId) {
@@ -40,6 +53,7 @@ export async function joinActivityController(req: Request, res: Response) {
 
   if (
     typeof activityId !== "string" ||
+    !activityId.trim() ||
     typeof requesterId !== "string" ||
     !requesterId.trim() ||
     (message !== undefined &&
@@ -76,6 +90,7 @@ export async function getActivityRequestsController(
 
   if (
     typeof activityId !== "string" ||
+    !activityId.trim() ||
     typeof hostId !== "string" ||
     !hostId.trim()
   ) {
@@ -112,7 +127,9 @@ export async function reviewActivityRequestController(
 
   if (
     typeof activityId !== "string" ||
+    !activityId.trim() ||
     typeof requestId !== "string" ||
+    !requestId.trim() ||
     typeof hostId !== "string" ||
     !hostId.trim() ||
     (status !== "ACCEPTED" && status !== "DECLINED")
@@ -130,11 +147,16 @@ export async function reviewActivityRequestController(
       status,
     );
 
+    let responseMessage: string;
+
+    if (status === "ACCEPTED") {
+      responseMessage = "Participant accepted";
+    } else {
+      responseMessage = "Join request declined";
+    }
+
     return res.status(200).json({
-      message:
-        status === "ACCEPTED"
-          ? "Participant accepted"
-          : "Join request declined",
+      message: responseMessage,
       request,
     });
   } catch (error) {
