@@ -18,6 +18,39 @@ type NotificationItem = {
   createdAt: string;
 };
 
+type NotificationsResponse = {
+  message?: string;
+  notifications?: NotificationItem[];
+  unreadCount?: number;
+  notification?: {
+    readAt?: string | null;
+  };
+};
+
+async function readResponse(
+  response: Response,
+): Promise<NotificationsResponse> {
+  try {
+    return (await response.json()) as NotificationsResponse;
+  } catch {
+    return {};
+  }
+}
+
+function getNotificationIcon(type: string): string {
+  const normalizedType = type.toLowerCase();
+
+  if (normalizedType.includes("message")) {
+    return "✉";
+  }
+
+  if (normalizedType.includes("activity")) {
+    return "✦";
+  }
+
+  return "♧";
+}
+
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
