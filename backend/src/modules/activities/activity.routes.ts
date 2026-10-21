@@ -1,24 +1,25 @@
+
 import { Router } from "express";
 
 import { createActivityController } from "./activity.controller.js";
 import { nearbyActivitiesController } from "./nearby-activities.controller.js";
-
 import {
   getActivityRequestsController,
   joinActivityController,
   reviewActivityRequestController,
   withdrawJoinRequestController,
 } from "./activity-join.controller.js";
-
 import { getHostDashboardController } from "./host-dashboard.controller.js";
 import { getActivityDetailsController } from "./activity-detail.controller.js";
 
 import { requireAuth } from "../middleware/auth.js";
-import { validateBody, validateParams } from "../middleware/validate.js";
+import {
+  validateBody,
+  validateParams,
+  validateQuery,
+} from "../middleware/validate.js";
 
-import { validateQuery } from "../middleware/validate.js";
 import { nearbyActivitiesQuerySchema } from "../validation/nearby-activities.schemas.js";
-
 import {
   activityCreateBodySchema,
   activityIdParamsSchema,
@@ -27,7 +28,7 @@ import {
 
 const router = Router();
 
-// Create activity: authenticate, validate input, then run controller.
+// Create an activity.
 router.post(
   "/",
   requireAuth,
@@ -35,14 +36,14 @@ router.post(
   createActivityController,
 );
 
-// Nearby search will receive its own query validation next.
+// Find nearby activities.
 router.get(
   "/nearby",
   validateQuery(nearbyActivitiesQuerySchema),
   nearbyActivitiesController,
 );
 
-// Withdraw a join request.
+// Withdraw the current user's join request.
 router.delete(
   "/:activityId/requests/me",
   requireAuth,
@@ -50,10 +51,14 @@ router.delete(
   withdrawJoinRequestController,
 );
 
-// Host dashboard.
-router.get("/host-dashboard", requireAuth, getHostDashboardController);
+// View the host dashboard.
+router.get(
+  "/host-dashboard",
+  requireAuth,
+  getHostDashboardController,
+);
 
-// Submit a request to join an activity.
+// Request to join an activity.
 router.post(
   "/:activityId/join",
   requireAuth,
@@ -69,7 +74,7 @@ router.get(
   getActivityRequestsController,
 );
 
-// Approve or reject a join request.
+// Approve or decline a join request.
 router.patch(
   "/:activityId/requests/:requestId",
   requireAuth,
