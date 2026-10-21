@@ -1,15 +1,26 @@
-
 import { z } from "zod";
 
 export const profileLocationBodySchema = z
   .object({
     enabled: z.boolean().optional(),
-    latitude: z.number().finite().min(-90).max(90).optional(),
-    longitude: z.number().finite().min(-180).max(180).optional(),
+
+    latitude: z
+      .number()
+      .min(-90, "Latitude must be at least -90")
+      .max(90, "Latitude cannot exceed 90")
+      .optional(),
+
+    longitude: z
+      .number()
+      .min(-180, "Longitude must be at least -180")
+      .max(180, "Longitude cannot exceed 180")
+      .optional(),
   })
   .superRefine((data, ctx) => {
     // Disabling location does not require coordinates.
-    if (data.enabled === false) return;
+    if (data.enabled === false) {
+      return;
+    }
 
     // Otherwise, both coordinates must be supplied.
     if (data.latitude === undefined) {
