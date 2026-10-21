@@ -1,4 +1,27 @@
+
 import { prisma } from "../../lib/prisma.js";
+
+const ACTIVE_STATUS = "ACTIVE";
+const PENDING_STATUS = "PENDING";
+const ACCEPTED_STATUS = "ACCEPTED";
+const DECLINED_STATUS = "DECLINED";
+const WITHDRAWN_STATUS = "WITHDRAWN";
+
+function getDecisionDetails(decision: "ACCEPTED" | "DECLINED") {
+  if (decision === ACCEPTED_STATUS) {
+    return {
+      type: "REQUEST_ACCEPTED",
+      title: "Your request was accepted!",
+      messageSuffix: "was accepted.",
+    };
+  }
+
+  return {
+    type: "REQUEST_DECLINED",
+    title: "Your request was declined",
+    messageSuffix: "was declined.",
+  };
+}
 
 export async function requestToJoinActivity(
   activityId: string,
@@ -10,7 +33,7 @@ export async function requestToJoinActivity(
     select: { id: true, status: true },
   });
 
-  if (!user || user.status !== "ACTIVE") {
+  if (user?.status !== ACTIVE_STATUS) {
     throw new Error("Verified account required");
   }
 
@@ -25,6 +48,7 @@ export async function requestToJoinActivity(
   if (activity.hostId === requesterId) {
     throw new Error("You cannot request to join your own activity");
   }
+
   const block = await prisma.userBlock.findFirst({
     where: {
       OR: [
@@ -38,6 +62,7 @@ export async function requestToJoinActivity(
         },
       ],
     },
+    select: { id: true },
   });
 
   if (block) {
@@ -52,28 +77,31 @@ export async function requestToJoinActivity(
     where: { activityId, requesterId },
   });
 
-  if (existing && existing.status !== "WITHDRAWN") {
+  if (existing && existing.status !== WITHDRAWN_STATUS) {
     throw new Error("You have already requested to join this activity");
   }
 
-  const joinRequest = existing
-    ? await prisma.activityJoinRequest.update({
-        where: { id: existing.id },
-        data: {
-          status: "PENDING",
-          message: message?.trim() || null,
-          createdAt: new Date(),
-        },
-      })
-    : await prisma.activityJoinRequest.create({
-        data: {
-          activityId,
-          requesterId,
-          message: message?.trim() || null,
-        },
-      });
+  let joinRequest;
 
-  // Notify the host.
+  if (existing) {
+    joinRequest = await prisma.activityJoinRequest.update({
+      where: { id: existing.id },
+      data: {
+        status: PENDING_STATUS,
+        message: message?.trim() || null,
+        createdAt: new Date(),
+      },
+    });
+  } else {
+    joinRequest = await prisma.activityJoinRequest.create({
+      data: {
+        activityId,
+        requesterId,
+        message: message?.trim() || null,
+      },
+    });
+  }
+
   await prisma.notification.create({
     data: {
       userId: activity.hostId,
@@ -86,17 +114,12 @@ export async function requestToJoinActivity(
   });
 
   return joinRequest;
-
-  return prisma.activityJoinRequest.create({
-    data: {
-      activityId,
-      requesterId,
-      message: message?.trim() || null,
-    },
-  });
 }
 
-export async function getActivityRequests(activityId: string, hostId: string) {
+export async function getActivityRequests(
+  activityId: string,
+  hostId: string,
+) {
   const activity = await prisma.activity.findUnique({
     where: { id: activityId },
     select: { id: true, hostId: true },
@@ -168,56 +191,63 @@ export async function reviewActivityRequest(
       throw new Error("Join request not found");
     }
 
-    if (request.status !== "PENDING") {
+    if (request.status !== PENDING_STATUS) {
       throw new Error("This request has already been reviewed");
     }
 
-    if (decision === "ACCEPTED") {
-      if (activity.status !== "OPEN" || activity.startsAt <= new Date()) {
+    const isAccepted = decision === ACCEPTED_STATUS;
+
+    async function validateAcceptance() {
+      if (!isAccepted) {
+        return;
+      }
+
+      if (
+        activity.status !== "OPEN" ||
+        activity.startsAt <= new Date()
+      ) {
         throw new Error("Activity is no longer accepting participants");
       }
 
-      // Capacity includes the host, so reserve one place for them.
-      const acceptedCount = await tx.activityJoinRequest.count({
-        where: {
-          activityId,
-          status: "ACCEPTED",
-        },
-      });
-
-      const block = await tx.userBlock.findFirst({
-        where: {
-          OR: [
-            {
-              blockerId: hostId,
-              blockedId: request.requesterId,
-            },
-            {
-              blockerId: request.requesterId,
-              blockedId: hostId,
-            },
-          ],
-        },
-      });
+      const [acceptedCount, block] = await Promise.all([
+        tx.activityJoinRequest.count({
+          where: {
+            activityId,
+            status: ACCEPTED_STATUS,
+          },
+        }),
+        tx.userBlock.findFirst({
+          where: {
+            OR: [
+              {
+                blockerId: hostId,
+                blockedId: request.requesterId,
+              },
+              {
+                blockerId: request.requesterId,
+                blockedId: hostId,
+              },
+            ],
+          },
+          select: { id: true },
+        }),
+      ]);
 
       if (block) {
         throw new Error("Interaction with this user is blocked");
       }
 
+      // Capacity includes the host, so reserve one place for them.
       if (acceptedCount >= activity.capacity - 1) {
         throw new Error("Activity is full");
       }
     }
 
-    // Update the request inside the transaction.
-    const updatedRequest = await tx.activityJoinRequest.update({
-      where: { id: requestId },
-      data: { status: decision },
-    });
+    async function createConnection() {
+      if (!isAccepted) {
+        return;
+      }
 
-    // Create a connection only when the host accepts.
-    if (decision === "ACCEPTED") {
-      // Keep IDs in a consistent order to prevent reverse duplicates.
       const userAId =
         activity.hostId < request.requesterId
           ? activity.hostId
@@ -243,24 +273,31 @@ export async function reviewActivityRequest(
       });
     }
 
-    await tx.notification.create({
-      data: {
-        userId: request.requesterId,
-        type: decision === "ACCEPTED" ? "REQUEST_ACCEPTED" : "REQUEST_DECLINED",
-        title:
-          decision === "ACCEPTED"
-            ? "Your request was accepted!"
-            : "Your request was declined",
-        message:
-          decision === "ACCEPTED"
-            ? `Your request to join "${activity.title}" was accepted.`
-            : `Your request to join "${activity.title}" was declined.`,
-        activityId: activity.id,
-        joinRequestId: request.id,
-      },
+    async function createDecisionNotification() {
+      const details = getDecisionDetails(decision);
+
+      await tx.notification.create({
+        data: {
+          userId: request.requesterId,
+          type: details.type,
+          title: details.title,
+          message: `Your request to join "${activity.title}" ${details.messageSuffix}`,
+          activityId: activity.id,
+          joinRequestId: request.id,
+        },
+      });
+    }
+
+    await validateAcceptance();
+
+    const updatedRequest = await tx.activityJoinRequest.update({
+      where: { id: request.id },
+      data: { status: decision },
     });
 
-    // If connection creation fails, the status update rolls back too.
+    await createConnection();
+    await createDecisionNotification();
+
     return updatedRequest;
   });
 }
@@ -275,7 +312,7 @@ export async function withdrawJoinRequest(
       select: { id: true, status: true },
     });
 
-    if (!user || user.status !== "ACTIVE") {
+    if (user?.status !== ACTIVE_STATUS) {
       throw new Error("Verified account required");
     }
 
@@ -299,18 +336,17 @@ export async function withdrawJoinRequest(
       throw new Error("Join request not found");
     }
 
-    if (request.status !== "PENDING") {
+    if (request.status !== PENDING_STATUS) {
       throw new Error("Only pending requests can be withdrawn");
     }
 
-    // Update only if the request is still pending.
     const result = await tx.activityJoinRequest.updateMany({
       where: {
         id: request.id,
-        status: "PENDING",
+        status: PENDING_STATUS,
       },
       data: {
-        status: "WITHDRAWN",
+        status: WITHDRAWN_STATUS,
       },
     });
 
