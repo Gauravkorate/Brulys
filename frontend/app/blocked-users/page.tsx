@@ -75,13 +75,6 @@ export default function BlockedUsersPage() {
     };
   }, []);
 
-  function getPhotoUrl(url: string) {
-    if (/^https?:\/\//i.test(url)) {
-      return url;
-    }
-
-    return `${API}${url.startsWith("/") ? "" : "/"}${url}`;
-  }
 
   async function handleUnblock(userId: string) {
     const confirmed = window.confirm(
