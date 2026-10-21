@@ -8,9 +8,9 @@ const API =
   "http://localhost:5000";
 
 type SafetyActionsProps = {
-  userId: string;
-  activityId?: string;
-  onBlocked?: () => void;
+  readonly userId: string;
+  readonly activityId?: string;
+  readonly onBlocked?: () => void;
 };
 
 export default function SafetyActions({
