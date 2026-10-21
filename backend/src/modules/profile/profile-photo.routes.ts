@@ -1,42 +1,69 @@
+
+import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import multer from "multer";
-import path from "node:path";
+
 import { uploadProfilePhotos } from "./profile-photo.controller.js";
 import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
+const MAX_PHOTOS = 5;
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+const allowedImageTypes: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
+
 const storage = multer.diskStorage({
   destination: "uploads/profile",
-  filename: (_req, file, cb) => {
-    const extension = path.extname(file.originalname);
 
-    cb(
-      null,
-      `${Date.now()}-${Math.random()
-        .toString(36)
-        .slice(2)}${extension}`
-    );
+  filename: (_req, file, callback) => {
+    const extension = allowedImageTypes[file.mimetype];
+
+    if (!extension) {
+      return callback(new Error("Unsupported image format"), "");
+    }
+
+    const filename = `${randomBytes(16).toString("hex")}${extension}`;
+
+    return callback(null, filename);
   },
 });
 
 const upload = multer({
   storage,
+
   limits: {
-    files: 5,
-    fileSize: 10 * 1024 * 1024,
+    files: MAX_PHOTOS,
+    fileSize: MAX_FILE_SIZE,
+    parts: MAX_PHOTOS,
+    fieldNameSize: 100,
   },
-  fileFilter: (_req, file, cb) => {
-    cb(null, file.mimetype.startsWith("image/"));
+
+  fileFilter: (_req, file, callback) => {
+    const isAllowedImage = Object.hasOwn(
+      allowedImageTypes,
+      file.mimetype,
+    );
+
+    if (!isAllowedImage) {
+      return callback(
+        new Error("Only JPEG, PNG, and WebP images are allowed"),
+      );
+    }
+
+    return callback(null, true);
   },
 });
-
 
 router.post(
   "/:profileId/photos",
   requireAuth,
-  upload.array("photos", 5),
-  uploadProfilePhotos
+  upload.array("photos", MAX_PHOTOS),
+  uploadProfilePhotos,
 );
 
 export default router;
