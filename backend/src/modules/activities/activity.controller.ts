@@ -1,10 +1,65 @@
+
 import type { Request, Response } from "express";
 import {
   createActivity,
   type CreateActivityInput,
 } from "./activity.service.js";
 
-export async function createActivityController(req: Request, res: Response) {
+function getRequiredText(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const trimmedValue = value.trim();
+  return trimmedValue.length > 0 ? trimmedValue : null;
+}
+
+function isOptionalText(value: unknown): boolean {
+  return (
+    value === undefined ||
+    value === null ||
+    typeof value === "string"
+  );
+}
+
+function isValidCapacity(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= 100
+  );
+}
+
+function isValidCoordinate(
+  value: unknown,
+  min: number,
+  max: number,
+): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= min &&
+    value <= max
+  );
+}
+
+function getCreateActivityErrorStatus(message: string): number {
+  if (message === "Host not found") {
+    return 404;
+  }
+
+  if (message.includes("verify your account")) {
+    return 403;
+  }
+
+  return 400;
+}
+
+export async function createActivityController(
+  req: Request,
+  res: Response,
+) {
   const body = (req.body ?? {}) as Record<string, unknown>;
   const hostId = req.user?.id;
 
@@ -14,85 +69,74 @@ export async function createActivityController(req: Request, res: Response) {
     });
   }
 
-  const {
-    title,
-    description,
-    category,
-    startsAt,
-    endsAt,
-    capacity,
-    city,
-    country,
-    latitude,
-    longitude,
-    venueName,
-    venueAddress,
-  } = body;
+  const title = getRequiredText(body.title);
+  const description = getRequiredText(body.description);
+  const category = getRequiredText(body.category);
+  const startsAt = getRequiredText(body.startsAt);
+  const city = getRequiredText(body.city);
+  const country = getRequiredText(body.country);
 
   if (
-    !hostId.trim() ||
-    typeof title !== "string" ||
-    !title.trim() ||
-    typeof description !== "string" ||
-    !description.trim() ||
-    typeof category !== "string" ||
-    !category.trim() ||
-    typeof startsAt !== "string" ||
-    !startsAt.trim() ||
-    typeof city !== "string" ||
-    !city.trim() ||
-    typeof country !== "string" ||
-    !country.trim()
+    !title ||
+    !description ||
+    !category ||
+    !startsAt ||
+    !city ||
+    !country ||
+    !hostId.trim()
   ) {
     return res.status(400).json({
       message: "Please provide all required activity details",
     });
   }
 
-  if (
-    typeof capacity !== "number" ||
-    !Number.isInteger(capacity) ||
-    capacity < 1 ||
-    capacity > 100
-  ) {
+  const {
+    endsAt,
+    capacity,
+    latitude,
+    longitude,
+    venueName,
+    venueAddress,
+  } = body;
+
+  if (!isValidCapacity(capacity)) {
     return res.status(400).json({
       message: "Capacity must be a whole number between 1 and 100",
     });
   }
 
   if (
-    typeof latitude !== "number" ||
-    !Number.isFinite(latitude) ||
-    latitude < -90 ||
-    latitude > 90 ||
-    typeof longitude !== "number" ||
-    !Number.isFinite(longitude) ||
-    longitude < -180 ||
-    longitude > 180
+    !isValidCoordinate(latitude, -90, 90) ||
+    !isValidCoordinate(longitude, -180, 180)
   ) {
     return res.status(400).json({
       message: "Please provide valid location coordinates",
     });
   }
 
-  for (const value of [endsAt, venueName, venueAddress]) {
-    if (value !== undefined && value !== null && typeof value !== "string") {
-      return res.status(400).json({
-        message: "Optional activity details must be text",
-      });
-    }
+  if (
+    !isOptionalText(endsAt) ||
+    !isOptionalText(venueName) ||
+    !isOptionalText(venueAddress)
+  ) {
+    return res.status(400).json({
+      message: "Optional activity details must be text",
+    });
   }
 
   const activityData: CreateActivityInput = {
     hostId: hostId.trim(),
-    title: title.trim(),
-    description: description.trim(),
-    category: category.trim(),
+    title,
+    description,
+    category,
     startsAt,
-    endsAt: typeof endsAt === "string" && endsAt.trim() ? endsAt : null,
+    endsAt:
+      typeof endsAt === "string" && endsAt.trim()
+        ? endsAt
+        : null,
     capacity,
-    city: city.trim(),
-    country: country.trim(),
+    city,
+    country,
     latitude,
     longitude,
     venueName:
@@ -112,16 +156,13 @@ export async function createActivityController(req: Request, res: Response) {
       message: "Activity created successfully",
       activity,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     const message =
-      error instanceof Error ? error.message : "Unable to create activity";
+      error instanceof Error
+        ? error.message
+        : "Unable to create activity";
 
-    const status =
-      message === "Host not found"
-        ? 404
-        : message.includes("verify your account")
-          ? 403
-          : 400;
+    const status = getCreateActivityErrorStatus(message);
 
     return res.status(status).json({ message });
   }
