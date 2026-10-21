@@ -6,7 +6,7 @@ const emailSchema = z
   .trim()
   .min(1, "Email is required")
   .max(254, "Email is too long")
-  .email("Enter a valid email address")
+  .pipe(z.email("Enter a valid email address"))
   .transform((email) => email.toLowerCase());
 
 const passwordSchema = z
@@ -18,7 +18,7 @@ const dateOfBirthSchema = z
   .string()
   .regex(
     /^\d{4}-\d{2}-\d{2}$/,
-    "Date of birth must use YYYY-MM-DD format"
+    "Date of birth must use YYYY-MM-DD format",
   )
   .refine((value) => {
     const date = new Date(`${value}T00:00:00.000Z`);
@@ -30,7 +30,7 @@ const dateOfBirthSchema = z
   }, "Enter a valid date of birth")
   .refine(
     (value) => value <= new Date().toISOString().slice(0, 10),
-    "Date of birth cannot be in the future"
+    "Date of birth cannot be in the future",
   );
 
 export const signupBodySchema = z.object({
