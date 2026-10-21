@@ -274,11 +274,7 @@ export default function NotificationsPage() {
                   }`}
                 >
                   <div className="notification-icon" aria-hidden="true">
-                    {notification.type.toLowerCase().includes("message")
-                      ? "✉"
-                      : notification.type.toLowerCase().includes("activity")
-                        ? "✦"
-                        : "♧"}
+                    {getNotificationIcon(notification.type)}
                   </div>
 
                   <div className="notification-content">
