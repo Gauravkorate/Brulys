@@ -165,7 +165,11 @@ export default function ChatPage() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  async function handleSend(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSend(
+  event: Parameters<
+    NonNullable<React.ComponentProps<"form">["onSubmit"]>
+  >[0],
+) {
     event.preventDefault();
 
     const body = draft.trim();
