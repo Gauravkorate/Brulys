@@ -184,8 +184,9 @@ export default function NotificationsPage() {
     <main className="notifications-page">
       <div className="notifications-container">
         <Link href="/explore" className="back-link">
-          <span aria-hidden="true">←</span> Back to Explore
-        </Link>
+  <span aria-hidden="true">←</span>{" "}
+  Back to Explore
+</Link>
 
         <header className="notifications-header">
           <div className="header-copy">
