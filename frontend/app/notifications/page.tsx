@@ -101,46 +101,52 @@ export default function NotificationsPage() {
     };
   }, []);
 
-  async function markAsRead(notification: NotificationItem) {
-    if (notification.readAt) return;
-
-    setMarkingId(notification.id);
-    setError("");
-
-    try {
-      const response = await fetch(
-        `${API}/api/notifications/${encodeURIComponent(notification.id)}/read`,
-        {
-          method: "PATCH",
-          credentials: "include",
-        },
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Unable to mark notification as read");
-      }
-
-      const readAt = data.notification?.readAt || new Date().toISOString();
-
-      setNotifications((current) =>
-        current.map((item) =>
-          item.id === notification.id ? { ...item, readAt } : item,
-        ),
-      );
-
-      setUnreadCount((current) => Math.max(0, current - 1));
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to mark notification as read",
-      );
-    } finally {
-      setMarkingId(null);
-    }
+  
+async function markAsRead(notification: NotificationItem) {
+  if (notification.readAt || markingId === notification.id || markingAll) {
+    return;
   }
+
+  setMarkingId(notification.id);
+  setError("");
+
+  try {
+    const response = await fetch(
+      `${API}/api/notifications/${encodeURIComponent(notification.id)}/read`,
+      {
+        method: "PATCH",
+        credentials: "include",
+      },
+    );
+
+    const data = await readResponse(response);
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Unable to mark notification as read",
+      );
+    }
+
+    const readAt = data.notification?.readAt || new Date().toISOString();
+
+    setNotifications((current) =>
+      current.map((item) =>
+        item.id === notification.id ? { ...item, readAt } : item,
+      ),
+    );
+
+    setUnreadCount((current) => Math.max(0, current - 1));
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "Unable to mark notification as read",
+    );
+  } finally {
+    setMarkingId(null);
+  }
+}
+
 
   async function markAllAsRead() {
     if (unreadCount === 0) return;
