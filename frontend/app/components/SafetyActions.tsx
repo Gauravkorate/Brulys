@@ -60,6 +60,7 @@ export default function SafetyActions({
       setBusy(false);
     }
   }
+  
 
   async function handleReport(type: "user" | "activity") {
     const reasonInput = window.prompt(
