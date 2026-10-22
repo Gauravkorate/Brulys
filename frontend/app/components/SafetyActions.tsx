@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -21,12 +20,15 @@ export default function SafetyActions({
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [message, setMessage] = useState("");
-
-  
+  const blockButtonLabel = blocked
+    ? "User Blocked"
+    : busy
+      ? "Please wait..."
+      : "Block User";
 
   async function handleBlock() {
     const confirmed = window.confirm(
-      "Block this person? You will be disconnected if you are currently connected, and Brulys will prevent new join requests between you."
+      "Block this person? You will be disconnected if you are currently connected, and Brulys will prevent new join requests between you.",
     );
 
     if (!confirmed) return;
@@ -40,7 +42,7 @@ export default function SafetyActions({
         {
           method: "POST",
           credentials: "include",
-        }
+        },
       );
 
       const data = await response.json();
@@ -54,19 +56,18 @@ export default function SafetyActions({
       onBlocked?.();
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : "Unable to block this user"
+        error instanceof Error ? error.message : "Unable to block this user",
       );
     } finally {
       setBusy(false);
     }
   }
-  
 
   async function handleReport(type: "user" | "activity") {
     const reasonInput = window.prompt(
       type === "user"
         ? "Why are you reporting this user? (3–100 characters)"
-        : "Why are you reporting this activity? (3–100 characters)"
+        : "Why are you reporting this activity? (3–100 characters)",
     );
 
     if (reasonInput === null) return;
@@ -79,7 +80,7 @@ export default function SafetyActions({
     }
 
     const detailsInput = window.prompt(
-      "Additional details (optional, up to 2000 characters):"
+      "Additional details (optional, up to 2000 characters):",
     );
 
     const details = detailsInput?.trim() ?? "";
@@ -115,10 +116,12 @@ export default function SafetyActions({
         throw new Error(data.message || "Unable to submit report");
       }
 
-      setMessage("Report submitted successfully. Thank you for letting us know.");
+      setMessage(
+        "Report submitted successfully. Thank you for letting us know.",
+      );
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : "Unable to submit report"
+        error instanceof Error ? error.message : "Unable to submit report",
       );
     } finally {
       setBusy(false);
