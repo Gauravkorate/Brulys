@@ -149,7 +149,7 @@ export default function SafetyActions({
           cursor: busy || blocked ? "not-allowed" : "pointer",
         }}
       >
-        {blocked ? "User Blocked" : busy ? "Please wait..." : "Block User"}
+        {blockButtonLabel}
       </button>
 
       <button
