@@ -22,6 +22,8 @@ export default function SafetyActions({
   const [blocked, setBlocked] = useState(false);
   const [message, setMessage] = useState("");
 
+  
+
   async function handleBlock() {
     const confirmed = window.confirm(
       "Block this person? You will be disconnected if you are currently connected, and Brulys will prevent new join requests between you."
