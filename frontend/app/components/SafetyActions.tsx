@@ -20,11 +20,15 @@ export default function SafetyActions({
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [message, setMessage] = useState("");
-  const blockButtonLabel = blocked
-    ? "User Blocked"
-    : busy
-      ? "Please wait..."
-      : "Block User";
+  let blockButtonLabel = "Block User";
+
+  if (busy) {
+    blockButtonLabel = "Please wait...";
+  }
+
+  if (blocked) {
+    blockButtonLabel = "User Blocked";
+  }
 
   async function handleBlock() {
     const confirmed = window.confirm(
