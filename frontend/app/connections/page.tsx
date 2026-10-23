@@ -44,6 +44,14 @@ type Connection = {
   };
 };
 
+function getPhotoUrl(url: string): string {
+  if (/^https?:\/\//i.test(url)) {
+    return url;
+  }
+
+  return `${API}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
 export default function ConnectionsPage() {
   const [connections, setConnections] = useState<Connection[]>([]);
   const [loading, setLoading] = useState(true);
