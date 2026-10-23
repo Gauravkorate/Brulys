@@ -4,9 +4,9 @@ import { MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 
 type ActivityLocationPickerProps = {
-  latitude: number | null;
-  longitude: number | null;
-  onLocationChange: (latitude: number, longitude: number) => void;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  readonly onLocationChange: (latitude: number, longitude: number) => void;
 };
 
 const markerIcon = L.icon({
@@ -62,7 +62,7 @@ export default function ActivityLocationPicker({
         }}
       >
         <TileLayer
-          attribution='&copy; OpenStreetMap contributors'
+          attribution="&copy; OpenStreetMap contributors"
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
