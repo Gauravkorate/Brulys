@@ -176,8 +176,8 @@ export default function CreateActivityPage() {
           marginTop: 24,
         }}
       >
-        <label>
-          Title
+        <label style={{ display: "block" }}>
+          <span>Title</span>
           <input
             type="text"
             value={title}
@@ -188,8 +188,8 @@ export default function CreateActivityPage() {
           />
         </label>
 
-        <label>
-          Description
+        <label style={{ display: "block" }}>
+          <span>Description</span>
           <textarea
             value={description}
             onChange={(event) => setDescription(event.target.value)}
