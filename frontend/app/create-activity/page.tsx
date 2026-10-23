@@ -223,7 +223,7 @@ export default function CreateActivityPage() {
           />
         </label>
 
-       <label style={{ display: "block" }}>
+        <label style={{ display: "block" }}>
           <span>End date and time</span>
           <input
             type="datetime-local"
@@ -234,7 +234,7 @@ export default function CreateActivityPage() {
         </label>
 
         <label style={{ display: "block" }}>
-         <span>Maximum participants</span>
+          <span>Maximum participants</span>
           <input
             type="number"
             min="1"
@@ -258,7 +258,7 @@ export default function CreateActivityPage() {
           />
         </label>
 
-        <label>
+        <label style={{ display: "block" }}>
           <span>Country</span>
           <input
             type="text"
@@ -277,8 +277,8 @@ export default function CreateActivityPage() {
             Add the place where the activity will actually happen.
           </p>
 
-          <label>
-            Venue name
+          <label style={{ display: "block" }}>
+            <span>Venue name</span>
             <input
               type="text"
               value={venueName}
@@ -289,13 +289,11 @@ export default function CreateActivityPage() {
           </label>
 
           <label style={{ display: "block", marginTop: 12 }}>
-            Venue address
+            <span>Venue address</span>
             <textarea
               value={venueAddress}
               onChange={(event) => setVenueAddress(event.target.value)}
-              placeholder="Enter the full address"
-              rows={3}
-              style={inputStyle}
+              // Keep your remaining existing properties here
             />
           </label>
 
