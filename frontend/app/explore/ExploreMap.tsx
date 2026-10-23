@@ -7,20 +7,21 @@ import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import type { NearbyActivity } from "./types";
 
 export type ExploreMapProps = {
-  activities: NearbyActivity[];
-  center: [number, number];
-  zoom: number;
-  selectedActivity: NearbyActivity | null;
-  onSelectActivity: (id: string) => void;
-  onViewActivity: (id: string) => void;
+  readonly activities: NearbyActivity[];
+  readonly center: readonly [number, number];
+  readonly zoom: number;
+  readonly selectedActivity: NearbyActivity | null;
+  readonly onSelectActivity: (id: string) => void;
+  readonly onViewActivity: (id: string) => void;
 };
-
 
 function getActivityEmoji(category: string): string {
   const value = category.toLowerCase();
 
   if (
-    /football|soccer|cricket|basketball|tennis|badminton|sport|fitness|gym|running|cycling/.test(value)
+    /football|soccer|cricket|basketball|tennis|badminton|sport|fitness|gym|running|cycling/.test(
+      value,
+    )
   ) {
     return "⚽";
   }
@@ -68,10 +69,7 @@ function getActivityEmoji(category: string): string {
   return "✨";
 }
 
-function createActivityIcon(
-  category: string,
-  selected: boolean,
-) {
+function createActivityIcon(category: string, selected: boolean) {
   const color = selected ? "#243d30" : "#34786f";
   const border = selected ? "#dce5c7" : "#ffffff";
   const emoji = getActivityEmoji(category);
@@ -105,7 +103,6 @@ function createActivityIcon(
     popupAnchor: [0, -38],
   });
 }
-
 
 function MapViewport({
   center,
