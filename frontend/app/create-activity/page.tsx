@@ -200,8 +200,8 @@ export default function CreateActivityPage() {
           />
         </label>
 
-        <label>
-          Category
+        <label style={{ display: "block" }}>
+          <span>Category</span>
           <input
             type="text"
             value={category}
