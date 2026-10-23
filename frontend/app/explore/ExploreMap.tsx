@@ -108,9 +108,9 @@ function MapViewport({
   center,
   zoom,
 }: {
-  center: [number, number];
-  zoom: number;
-}) {
+  readonly center: readonly [number, number];
+  readonly zoom: number;
+})  {
   const map = useMap();
 
   const centerLatitude = center[0];
