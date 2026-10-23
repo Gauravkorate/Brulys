@@ -140,13 +140,6 @@ export default function ConnectionsPage() {
     }
   }
 
-  function getPhotoUrl(url: string) {
-    if (/^https?:\/\//i.test(url)) {
-      return url;
-    }
-
-    return `${API}${url.startsWith("/") ? "" : "/"}${url}`;
-  }
 
   return (
     <main
