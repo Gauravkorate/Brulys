@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 const API = "http://localhost:5000";
@@ -61,7 +61,9 @@ export default function CreateActivityPage() {
     );
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    event: Parameters<NonNullable<React.ComponentProps<"form">["onSubmit"]>>[0],
+  ) {
     event.preventDefault();
 
     setCreating(true);
@@ -354,7 +356,6 @@ export default function CreateActivityPage() {
             />
           </div>
         </div>
-
 
         <button
           type="submit"
