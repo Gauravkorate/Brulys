@@ -212,8 +212,8 @@ export default function CreateActivityPage() {
           />
         </label>
 
-        <label>
-          Start date and time
+        <label style={{ display: "block" }}>
+          <span>Start date and time</span>
           <input
             type="datetime-local"
             value={startsAt}
@@ -223,8 +223,8 @@ export default function CreateActivityPage() {
           />
         </label>
 
-        <label>
-          End date and time
+       <label style={{ display: "block" }}>
+          <span>End date and time</span>
           <input
             type="datetime-local"
             value={endsAt}
@@ -233,8 +233,8 @@ export default function CreateActivityPage() {
           />
         </label>
 
-        <label>
-          Maximum participants
+        <label style={{ display: "block" }}>
+         <span>Maximum participants</span>
           <input
             type="number"
             min="1"
@@ -246,8 +246,8 @@ export default function CreateActivityPage() {
           />
         </label>
 
-        <label>
-          City
+        <label style={{ display: "block" }}>
+          <span>City</span>
           <input
             type="text"
             value={city}
@@ -259,7 +259,7 @@ export default function CreateActivityPage() {
         </label>
 
         <label>
-          Country
+          <span>Country</span>
           <input
             type="text"
             value={country}
