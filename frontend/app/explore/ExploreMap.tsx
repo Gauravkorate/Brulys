@@ -110,7 +110,7 @@ function MapViewport({
 }: {
   readonly center: readonly [number, number];
   readonly zoom: number;
-})  {
+}) {
   const map = useMap();
 
   const centerLatitude = center[0];
@@ -133,7 +133,7 @@ export default function ExploreMap({
 }: ExploreMapProps) {
   return (
     <MapContainer
-      center={center}
+      center={[center[0], center[1]]}
       zoom={zoom}
       scrollWheelZoom
       className="brulys-map"
