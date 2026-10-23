@@ -142,7 +142,9 @@ export default function ExplorePage() {
     );
   }
 
-  async function searchPlace(event: React.FormEvent<HTMLFormElement>) {
+  async function searchPlace(
+    event: Parameters<NonNullable<React.ComponentProps<"form">["onSubmit"]>>[0],
+  ) {
     event.preventDefault();
 
     const query = placeQuery.trim();
@@ -477,7 +479,6 @@ export default function ExplorePage() {
                 margin: 0,
                 fontSize: "clamp(27px, 4vw, 38px)",
                 letterSpacing: "-1px",
-                
               }}
             >
               Explore activities nearby
