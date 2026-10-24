@@ -556,12 +556,12 @@ export default function ExplorePage() {
               </button>
 
               {radiusOpen && (
-                <div
-                  id="radius-popover"
-                  className="radius-popover"
-                  role="group"
-                  aria-label="Search radius settings"
-                >
+               <fieldset
+  id="radius-popover"
+  className="radius-popover"
+  aria-label="Search radius settings"
+  style={{ minWidth: 0, margin: 0 }}
+>
                   <div
                     style={{
                       display: "flex",
