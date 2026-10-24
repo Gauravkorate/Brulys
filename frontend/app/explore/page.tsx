@@ -681,7 +681,7 @@ export default function ExplorePage() {
           >
             OpenStreetMap
           </a>
-          . Map data © OpenStreetMap contributors.
+          {"."} Map data © OpenStreetMap contributors.
         </p>
       </div>
     </main>
