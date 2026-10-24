@@ -345,12 +345,11 @@ export default function Profile() {
           </div>
 
           <progress
-            className="visually-hidden"
-            min={0}
-            max={3}
-            value={step}
-            aria-label={`Profile setup step ${step} of 3`}
-          />
+  className="wizard-progress-accessible"
+  max={3}
+  value={step}
+  aria-label={`Profile setup step ${step} of 3`}
+/>
           <div className="wizard-progress" aria-hidden="true">
             {[1, 2, 3].map((number) => (
               <div
