@@ -184,9 +184,8 @@ export default function NotificationsPage() {
     <main className="notifications-page">
       <div className="notifications-container">
         <Link href="/explore" className="back-link">
-  <span aria-hidden="true">←</span>{" "}
-  Back to Explore
-</Link>
+          <span aria-hidden="true">←</span> Back to Explore
+        </Link>
 
         <header className="notifications-header">
           <div className="header-copy">
@@ -206,8 +205,8 @@ export default function NotificationsPage() {
             </p>
 
             <output className="unread-summary" aria-live="polite">
-              <span className="unread-dot" aria-hidden="true" />
-              You have <strong>{unreadCount}</strong> unread{" "}
+              <span className="unread-dot" aria-hidden="true" /> Unread You have{" "}
+              <strong>{unreadCount}</strong> unread{" "}
               {unreadCount === 1 ? "notification" : "notifications"}
             </output>
           </div>
@@ -284,8 +283,7 @@ export default function NotificationsPage() {
 
                       {!notification.readAt && (
                         <span className="new-badge">
-                          <span className="badge-dot" />
-                          New
+                          <span className="badge-dot" /> New
                         </span>
                       )}
                     </div>
