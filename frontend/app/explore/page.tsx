@@ -665,16 +665,12 @@ export default function ExplorePage() {
         </section>
 
         {loading && (
-          <p className="notice" role="status">
-            Finding activities within {radiusKm} km...
-          </p>
-        )}
-
-        {notice && !loading && (
           <output className="notice">
             Finding activities within {radiusKm} km...
           </output>
         )}
+
+        {notice && !loading && <output className="notice">{notice}</output>}
 
         <p className="attribution-note">
           Place search by{" "}
