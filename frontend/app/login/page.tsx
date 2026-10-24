@@ -1,8 +1,7 @@
-
 "use client";
 
 import { useState } from "react";
-import type { CSSProperties} from "react";
+import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -38,7 +37,9 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function handleLogin(e: FormEvent<HTMLFormElement>) {
+  async function handleLogin(
+    e: Parameters<NonNullable<React.ComponentProps<"form">["onSubmit"]>>[0],
+  ) {
     e.preventDefault();
 
     setLoading(true);
@@ -141,7 +142,7 @@ export default function LoginPage() {
           }}
         >
           <label style={labelStyle}>
-            Email address
+            <span>Email address</span>
             <input
               type="email"
               placeholder="you@example.com"
@@ -154,7 +155,7 @@ export default function LoginPage() {
           </label>
 
           <label style={labelStyle}>
-            Password
+            <span>Password</span>
             <input
               type="password"
               placeholder="Enter your password"
