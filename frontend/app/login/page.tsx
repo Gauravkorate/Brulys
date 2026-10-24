@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import type { CSSProperties, FormEvent } from "react";
+import type { CSSProperties} from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 

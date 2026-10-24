@@ -256,7 +256,6 @@ export default function HostDashboard() {
           }}
         >
           <div>
-
             <h1
               style={{
                 margin: 0,
@@ -306,7 +305,7 @@ export default function HostDashboard() {
             <span aria-hidden="true" style={{ fontSize: 20 }}>
               +
             </span>
-            Create an Activity
+            {"Create an Activity"}
           </Link>
         </header>
 
@@ -331,8 +330,6 @@ export default function HostDashboard() {
         {/* Activity list */}
         <section>
           <div style={{ marginBottom: 20 }}>
-          
-          
             <p
               style={{
                 margin: "7px 0 0",
