@@ -619,7 +619,7 @@ export default function ExplorePage() {
                   >
                     {loading ? "Updating..." : "Apply radius"}
                   </button>
-                </div>
+                </fieldset>
               )}
             </div>
           </div>
