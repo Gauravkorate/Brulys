@@ -102,18 +102,16 @@ const questionList = [
   "The perfect meetup for me is...",
 ];
 
-type ProfileForm = {
-  name: string;
-  gender: string;
-  dateOfBirth: string;
-  city: string;
-  bio: string;
-  country: string;
-  sexualOrientation: string;
-  profession: string;
-  university: string;
-  company: string;
-};
+function toggleItem(
+  item: string,
+  update: React.Dispatch<React.SetStateAction<string[]>>,
+) {
+  update((previous) =>
+    previous.includes(item)
+      ? previous.filter((value) => value !== item)
+      : [...previous, item],
+  );
+}
 
 export default function Profile() {
   const router = useRouter();
@@ -152,18 +150,6 @@ export default function Profile() {
   ) {
     const { name, value } = e.target;
     setForm((previous) => ({ ...previous, [name]: value }));
-  }
-
-  function toggleItem(
-    item: string,
-    selected: string[],
-    update: React.Dispatch<React.SetStateAction<string[]>>,
-  ) {
-    update((previous) =>
-      previous.includes(item)
-        ? previous.filter((value) => value !== item)
-        : [...previous, item],
-    );
   }
 
   function updateQuestion(index: number, answer: string) {
@@ -217,7 +203,9 @@ export default function Profile() {
     }
   }
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    e: Parameters<NonNullable<React.ComponentProps<"form">["onSubmit"]>>[0],
+  ) {
     e.preventDefault();
     setMessage("");
 
@@ -330,7 +318,7 @@ export default function Profile() {
               key={item}
               className={`option-chip ${active ? "selected" : ""}`}
               aria-pressed={active}
-              onClick={() => toggleItem(item, selected, update)}
+              onClick={() => toggleItem(item, update)}
             >
               {active && <span aria-hidden="true">✓ </span>}
               {item}
@@ -356,14 +344,14 @@ export default function Profile() {
             <span>{Math.round((step / 3) * 100)}%</span>
           </div>
 
-          <div
-            className="wizard-progress"
-            role="progressbar"
-            aria-valuemin={1}
-            aria-valuemax={3}
-            aria-valuenow={step}
+          <progress
+            className="visually-hidden"
+            min={0}
+            max={3}
+            value={step}
             aria-label={`Profile setup step ${step} of 3`}
-          >
+          />
+          <div className="wizard-progress" aria-hidden="true">
             {[1, 2, 3].map((number) => (
               <div
                 key={number}
@@ -679,6 +667,18 @@ export default function Profile() {
           font-size: 12px;
           font-weight: 800;
           letter-spacing: 1.5px;
+        }
+
+        .visually-hidden {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          padding: 0;
+          margin: -1px;
+          overflow: hidden;
+          clip: rect(0, 0, 0, 0);
+          white-space: nowrap;
+          border: 0;
         }
 
         .wizard-progress {
