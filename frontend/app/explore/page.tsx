@@ -556,12 +556,12 @@ export default function ExplorePage() {
               </button>
 
               {radiusOpen && (
-               <fieldset
-  id="radius-popover"
-  className="radius-popover"
-  aria-label="Search radius settings"
-  style={{ minWidth: 0, margin: 0 }}
->
+                <fieldset
+                  id="radius-popover"
+                  className="radius-popover"
+                  aria-label="Search radius settings"
+                  style={{ minWidth: 0, margin: 0 }}
+                >
                   <div
                     style={{
                       display: "flex",
@@ -671,9 +671,9 @@ export default function ExplorePage() {
         )}
 
         {notice && !loading && (
-          <p className="notice" role="status">
-            {notice}
-          </p>
+          <output className="notice">
+            Finding activities within {radiusKm} km...
+          </output>
         )}
 
         <p className="attribution-note">
