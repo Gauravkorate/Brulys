@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from "react";
 
 type Photo = {
   file: File;
@@ -24,7 +29,8 @@ async function compressImage(file: File): Promise<File> {
 
     await new Promise<void>((resolve, reject) => {
       image.onload = () => resolve();
-      image.onerror = () => reject(new Error("Unable to read this image."));
+      image.onerror = () =>
+        reject(new Error("Unable to read this image."));
     });
 
     const scale = Math.min(
@@ -38,7 +44,9 @@ async function compressImage(file: File): Promise<File> {
 
     const context = canvas.getContext("2d");
 
-    if (!context) return file;
+    if (!context) {
+      return file;
+    }
 
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
@@ -46,7 +54,9 @@ async function compressImage(file: File): Promise<File> {
       canvas.toBlob(resolve, "image/webp", 0.82);
     });
 
-    if (!blob) return file;
+    if (!blob) {
+      return file;
+    }
 
     const baseName = file.name.replace(/\.[^.]+$/, "");
 
@@ -62,7 +72,9 @@ async function compressImage(file: File): Promise<File> {
 export default function PhotoPicker({ onChange }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const photosRef = useRef<Photo[]>([]);
 
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -70,6 +82,7 @@ export default function PhotoPicker({ onChange }: Props) {
   const [processing, setProcessing] = useState(false);
 
   function updatePhotos(next: Photo[]) {
+    photosRef.current = next;
     setPhotos(next);
     onChange(next.map((photo) => photo.file));
   }
@@ -77,69 +90,111 @@ export default function PhotoPicker({ onChange }: Props) {
   async function addFiles(files: File[]) {
     setMessage("");
 
-    const remaining = MAX_PHOTOS - photos.length;
+    const currentPhotos = photosRef.current;
+    const remaining = MAX_PHOTOS - currentPhotos.length;
 
     if (remaining <= 0) {
       setMessage("You can upload a maximum of 5 photos.");
       return;
     }
 
-    const imageFiles = files.filter((file) => file.type.startsWith("image/"));
+    const imageFiles = files.filter((file) =>
+      file.type.startsWith("image/"),
+    );
+
+    const errors: string[] = [];
 
     if (imageFiles.length !== files.length) {
-      setMessage("Some files were skipped because they aren't images.");
+      errors.push("Some files were skipped because they aren't images.");
     }
 
     const selected = imageFiles.slice(0, remaining);
 
     if (imageFiles.length > remaining) {
-      setMessage("Only 5 photos are allowed. Extra files were skipped.");
+      errors.push(
+        "Only 5 photos are allowed. Extra files were skipped.",
+      );
+    }
+
+    if (selected.length === 0) {
+      setMessage(
+        errors.join(" "),
+      );
+      return;
     }
 
     setProcessing(true);
-    const added: Photo[] = [];
 
     try {
-      for (const file of selected) {
-        if (file.size > MAX_FILE_SIZE) {
-          setMessage(`${file.name} exceeds the 10 MB file-size limit.`);
-          continue;
-        }
+      const results = await Promise.all(
+        selected.map(async (file): Promise<{
+          photo: Photo | null;
+          error: string | null;
+        }> => {
+          if (file.size > MAX_FILE_SIZE) {
+            return {
+              photo: null,
+              error: `${file.name} exceeds the 10 MB file-size limit.`,
+            };
+          }
 
-        try {
-          const compressedFile = await compressImage(file);
+          try {
+            const compressedFile = await compressImage(file);
 
-          added.push({
-            file: compressedFile,
-            preview: URL.createObjectURL(compressedFile),
-          });
-        } catch {
-          setMessage(
-            `Unable to process ${file.name}. Please try another image.`,
-          );
-        }
-      }
+            return {
+              photo: {
+                file: compressedFile,
+                preview: URL.createObjectURL(compressedFile),
+              },
+              error: null,
+            };
+          } catch {
+            return {
+              photo: null,
+              error: `Unable to process ${file.name}. Please try another image.`,
+            };
+          }
+        }),
+      );
+
+      const added = results.flatMap((result) =>
+        result.photo ? [result.photo] : [],
+      );
+
+      errors.push(
+        ...results.flatMap((result) =>
+          result.error ? [result.error] : [],
+        ),
+      );
 
       if (added.length > 0) {
-        updatePhotos([...photos, ...added]);
+        updatePhotos([...photosRef.current, ...added]);
       }
+
+      setMessage(errors.join(" "));
     } finally {
       setProcessing(false);
     }
   }
 
-  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
-    await addFiles(files);
+  async function handleFileChange(
+    event: ChangeEvent<HTMLInputElement>,
+  ) {
+    const input = event.currentTarget;
+    const files = Array.from(input.files ?? []);
 
-    // Allows selecting the same file again after removing it.
-    event.target.value = "";
+    try {
+      await addFiles(files);
+    } finally {
+      // Allows selecting the same file again after removing it.
+      input.value = "";
+    }
   }
 
   async function openCamera() {
     setMessage("");
 
-    if (photos.length >= MAX_PHOTOS) {
+    if (photosRef.current.length >= MAX_PHOTOS) {
       setMessage("You can upload a maximum of 5 photos.");
       return;
     }
@@ -165,10 +220,23 @@ export default function PhotoPicker({ onChange }: Props) {
   }
 
   useEffect(() => {
-    if (!cameraOpen || !videoRef.current || !streamRef.current) return;
+    if (!cameraOpen) {
+      return;
+    }
 
+    const dialog = dialogRef.current;
     const video = videoRef.current;
-    video.srcObject = streamRef.current;
+    const stream = streamRef.current;
+
+    if (!dialog || !video || !stream) {
+      return;
+    }
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+
+    video.srcObject = stream;
 
     void video.play().catch(() => {
       setMessage("Unable to start the camera preview.");
@@ -176,11 +244,24 @@ export default function PhotoPicker({ onChange }: Props) {
 
     return () => {
       video.srcObject = null;
+
+      if (dialog.open) {
+        dialog.close();
+      }
     };
   }, [cameraOpen]);
 
   function closeCamera() {
-    streamRef.current?.getTracks().forEach((track) => track.stop());
+    const dialog = dialogRef.current;
+
+    if (dialog?.open) {
+      dialog.close();
+    }
+
+    streamRef.current?.getTracks().forEach((track) => {
+      track.stop();
+    });
+
     streamRef.current = null;
     setCameraOpen(false);
   }
@@ -216,9 +297,11 @@ export default function PhotoPicker({ onChange }: Props) {
         return;
       }
 
-      const file = new File([blob], `brulys-${Date.now()}.jpg`, {
-        type: "image/jpeg",
-      });
+      const file = new File(
+        [blob],
+        `brulys-${Date.now()}.jpg`,
+        { type: "image/jpeg" },
+      );
 
       await addFiles([file]);
       closeCamera();
@@ -228,29 +311,49 @@ export default function PhotoPicker({ onChange }: Props) {
   }
 
   function removePhoto(index: number) {
-    const removed = photos[index];
-    if (!removed) return;
+    const currentPhotos = photosRef.current;
+    const removed = currentPhotos[index];
+
+    if (!removed) {
+      return;
+    }
 
     URL.revokeObjectURL(removed.preview);
-    updatePhotos(photos.filter((_, photoIndex) => photoIndex !== index));
+
+    updatePhotos(
+      currentPhotos.filter((_, photoIndex) => photoIndex !== index),
+    );
+
     setMessage("");
   }
 
   function makePrimary(index: number) {
-    if (!photos[index]) return;
+    const currentPhotos = photosRef.current;
 
-    const reordered = [photos[index], ...photos.filter((_, i) => i !== index)];
+    if (!currentPhotos[index]) {
+      return;
+    }
+
+    const reordered = [
+      currentPhotos[index],
+      ...currentPhotos.filter((_, photoIndex) => photoIndex !== index),
+    ];
 
     updatePhotos(reordered);
   }
 
   useEffect(() => {
     return () => {
-      photos.forEach((photo) => URL.revokeObjectURL(photo.preview));
-      streamRef.current?.getTracks().forEach((track) => track.stop());
+      photosRef.current.forEach((photo) => {
+        URL.revokeObjectURL(photo.preview);
+      });
+
+      streamRef.current?.getTracks().forEach((track) => {
+        track.stop();
+      });
+
+      streamRef.current = null;
     };
-    // Preview URLs are cleaned up when this component unmounts.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -298,10 +401,15 @@ export default function PhotoPicker({ onChange }: Props) {
           {photos.map((photo, index) => (
             <div className="photo-item" key={photo.preview}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo.preview} alt={`${index + 1}`} />
+              <img
+                src={photo.preview}
+                alt={`Preview ${index + 1}`}
+              />
 
               {index === 0 && (
-                <span className="main-photo-badge">Main photo</span>
+                <span className="main-photo-badge">
+                  Main photo
+                </span>
               )}
 
               <div className="photo-item-actions">
@@ -347,7 +455,7 @@ export default function PhotoPicker({ onChange }: Props) {
             onClick={openCamera}
             disabled={processing}
           >
-            <span aria-hidden="true">◎</span>
+            <span aria-hidden="true">◎</span>{" "}
             Take photo
           </button>
 
@@ -362,21 +470,30 @@ export default function PhotoPicker({ onChange }: Props) {
         </div>
       )}
 
-      <p className="photo-count">{photos.length} of 5 photos selected</p>
+      <p className="photo-count">
+        {photos.length} of {MAX_PHOTOS} photos selected
+      </p>
 
       {message && (
-        <p className="photo-message" role="status" aria-live="polite">
+        <p
+          className="photo-message"
+          role="status"
+          aria-live="polite"
+        >
           {message}
         </p>
       )}
 
       {cameraOpen && (
         <div className="camera-overlay">
-          <div
+          <dialog
+            ref={dialogRef}
             className="camera-dialog"
-            role="dialog"
-            aria-modal="true"
             aria-labelledby="camera-title"
+            onCancel={(event) => {
+              event.preventDefault();
+              closeCamera();
+            }}
           >
             <h3 id="camera-title">Take a photo</h3>
 
@@ -393,6 +510,7 @@ export default function PhotoPicker({ onChange }: Props) {
                 type="button"
                 className="upload-photo-button"
                 onClick={capturePhoto}
+                disabled={processing}
               >
                 Capture photo
               </button>
@@ -405,7 +523,7 @@ export default function PhotoPicker({ onChange }: Props) {
                 Cancel
               </button>
             </div>
-          </div>
+          </dialog>
         </div>
       )}
 
@@ -553,11 +671,12 @@ export default function PhotoPicker({ onChange }: Props) {
         }
 
         .photo-actions button:hover:not(:disabled),
-        .camera-actions button:hover {
+        .camera-actions button:hover:not(:disabled) {
           transform: translateY(-1px);
         }
 
-        .photo-actions button:disabled {
+        .photo-actions button:disabled,
+        .camera-actions button:disabled {
           opacity: 0.6;
           cursor: wait;
         }
@@ -590,11 +709,19 @@ export default function PhotoPicker({ onChange }: Props) {
           box-sizing: border-box;
           width: 100%;
           max-width: 560px;
+          max-height: calc(100% - 40px);
+          margin: auto;
           padding: 20px;
+          overflow: auto;
           border: 1px solid rgb(255 255 255 / 20%);
           border-radius: 20px;
           background: #75403d;
+          color: #fff8f5;
           box-shadow: 0 20px 70px rgb(0 0 0 / 30%);
+        }
+
+        .camera-dialog::backdrop {
+          background: transparent;
         }
 
         .camera-dialog h3 {
@@ -629,6 +756,13 @@ export default function PhotoPicker({ onChange }: Props) {
 
           .photo-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .photo-actions button,
+          .camera-actions button {
+            transition: none;
           }
         }
       `}</style>
