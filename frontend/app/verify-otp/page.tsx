@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -15,8 +14,14 @@ export default function VerifyOtp() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function handleVerify(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function handleVerify(
+    event: Parameters<
+      NonNullable<React.ComponentProps<"form">["onSubmit"]>
+    >[0],
+  ) {
+    event.preventDefault();
+
+    if (loading) return;
 
     const userId = sessionStorage.getItem("brulysPendingSignupUserId");
 
@@ -65,6 +70,7 @@ export default function VerifyOtp() {
       }}
     >
       <h1>Verify OTP</h1>
+
       <p>Enter the 6-digit verification code.</p>
 
       <form
@@ -72,7 +78,8 @@ export default function VerifyOtp() {
         style={{ display: "grid", gap: 14 }}
       >
         <label>
-          Verification code
+          <span>Verification code</span>
+
           <input
             type="text"
             inputMode="numeric"
@@ -80,11 +87,15 @@ export default function VerifyOtp() {
             maxLength={6}
             placeholder="Enter OTP"
             value={otp}
-            onChange={(event) =>
-              setOtp(event.target.value.replace(/\D/g, ""))
-            }
+            onChange={(event) => {
+              setOtp(event.target.value.replace(/\D/g, ""));
+            }}
             required
-            style={{ display: "block", width: "100%", padding: 10 }}
+            style={{
+              display: "block",
+              width: "100%",
+              padding: 10,
+            }}
           />
         </label>
 
