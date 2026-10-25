@@ -1,11 +1,10 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
 const API =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ||
   "http://localhost:5000";
 
 type NotificationPreferences = {
@@ -20,6 +19,24 @@ const defaultPreferences: NotificationPreferences = {
   messageNotifications: true,
 };
 
+const notificationOptions = [
+  {
+    key: "enabled",
+    title: "Enable notifications",
+    description: "Master notification preference.",
+  },
+  {
+    key: "activityNotifications",
+    title: "Activity notifications",
+    description: "Updates related to activities and join requests.",
+  },
+  {
+    key: "messageNotifications",
+    title: "Message notifications",
+    description: "Preferences for message-related alerts.",
+  },
+] as const;
+
 export default function SettingsPage() {
   const [locationEnabled, setLocationEnabled] = useState(false);
   const [preferences, setPreferences] =
@@ -31,22 +48,38 @@ export default function SettingsPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
+  let locationButtonText = "Enable Location";
+
+  if (savingLocation) {
+    locationButtonText = "Saving...";
+  } else if (locationEnabled) {
+    locationButtonText = "Disable Location";
+  }
+
+  const locationButtonStyle = {
+    padding: "10px 16px",
+    border: "1px solid #d1d5db",
+    borderRadius: 9,
+    background: locationEnabled ? "white" : "#6d28d9",
+    color: locationEnabled ? "#333" : "white",
+    cursor: "pointer",
+  } as const;
+
   useEffect(() => {
     let cancelled = false;
 
     async function loadSettings() {
       try {
-        const [locationResponse, notificationResponse] =
-          await Promise.all([
-            fetch(`${API}/api/profile/location`, {
-              credentials: "include",
-              cache: "no-store",
-            }),
-            fetch(`${API}/api/profile/notifications`, {
-              credentials: "include",
-              cache: "no-store",
-            }),
-          ]);
+        const [locationResponse, notificationResponse] = await Promise.all([
+          fetch(`${API}/api/profile/location`, {
+            credentials: "include",
+            cache: "no-store",
+          }),
+          fetch(`${API}/api/profile/notifications`, {
+            credentials: "include",
+            cache: "no-store",
+          }),
+        ]);
 
         const locationData = await locationResponse.json();
         const notificationData = await notificationResponse.json();
@@ -197,6 +230,7 @@ export default function SettingsPage() {
         ...defaultPreferences,
         ...data.preferences,
       });
+
       setMessage("Notification preferences saved.");
     } catch (err) {
       setPreferences(previous);
@@ -298,6 +332,7 @@ export default function SettingsPage() {
                 <strong>
                   {locationEnabled ? "Location enabled" : "Location disabled"}
                 </strong>
+
                 <p style={{ marginBottom: 0, color: "#666" }}>
                   {locationEnabled
                     ? "Your saved location is enabled."
@@ -309,20 +344,9 @@ export default function SettingsPage() {
                 type="button"
                 onClick={() => void toggleLocation()}
                 disabled={savingLocation || savingPreferences}
-                style={{
-                  padding: "10px 16px",
-                  border: "1px solid #d1d5db",
-                  borderRadius: 9,
-                  background: locationEnabled ? "white" : "#6d28d9",
-                  color: locationEnabled ? "#333" : "white",
-                  cursor: "pointer",
-                }}
+                style={locationButtonStyle}
               >
-                {savingLocation
-                  ? "Saving..."
-                  : locationEnabled
-                    ? "Disable Location"
-                    : "Enable Location"}
+                {locationButtonText}
               </button>
             </div>
 
@@ -347,67 +371,59 @@ export default function SettingsPage() {
               Control your notification preferences.
             </p>
 
-            {(
-              [
-                {
-                  key: "enabled",
-                  title: "Enable notifications",
-                  description: "Master notification preference.",
-                },
-                {
-                  key: "activityNotifications",
-                  title: "Activity notifications",
-                  description:
-                    "Updates related to activities and join requests.",
-                },
-                {
-                  key: "messageNotifications",
-                  title: "Message notifications",
-                  description: "Preferences for message-related alerts.",
-                },
-              ] as const
-            ).map((item) => (
-              <label
-                key={item.key}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 16,
-                  padding: "16px 0",
-                  borderTop: "1px solid #eee",
-                  cursor: savingPreferences ? "wait" : "pointer",
-                }}
-              >
-                <span>
-                  <strong>{item.title}</strong>
-                  <span
+            {notificationOptions.map((item) => {
+              const checkboxId = `notification-${item.key}`;
+
+              return (
+                <div
+                  key={item.key}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 16,
+                    padding: "16px 0",
+                    borderTop: "1px solid #eee",
+                  }}
+                >
+                  <label
+                    htmlFor={checkboxId}
                     style={{
                       display: "block",
-                      marginTop: 5,
-                      color: "#666",
-                      fontSize: 14,
+                      cursor: savingPreferences ? "wait" : "pointer",
                     }}
                   >
-                    {item.description}
-                  </span>
-                </span>
+                    <strong>{item.title}</strong>
 
-                <input
-                  type="checkbox"
-                  checked={preferences[item.key]}
-                  disabled={savingPreferences || savingLocation}
-                  onChange={(event) =>
-                    void savePreference(item.key, event.target.checked)
-                  }
-                  style={{
-                    width: 19,
-                    height: 19,
-                    accentColor: "#6d28d9",
-                  }}
-                />
-              </label>
-            ))}
+                    <span
+                      style={{
+                        display: "block",
+                        marginTop: 5,
+                        color: "#666",
+                        fontSize: 14,
+                      }}
+                    >
+                      {item.description}
+                    </span>
+                  </label>
+
+                  <input
+                    id={checkboxId}
+                    type="checkbox"
+                    checked={preferences[item.key]}
+                    disabled={savingPreferences || savingLocation}
+                    onChange={(event) =>
+                      void savePreference(item.key, event.target.checked)
+                    }
+                    style={{
+                      width: 19,
+                      height: 19,
+                      accentColor: "#6d28d9",
+                    }}
+                  />
+                </div>
+              );
+            })}
 
             <p style={{ color: "#777", fontSize: 13, marginBottom: 0 }}>
               These controls save your preferences. We still need to apply
@@ -430,9 +446,11 @@ export default function SettingsPage() {
             <div style={{ display: "grid", gap: 14 }}>
               <div>
                 <strong>Blocked users</strong>
+
                 <p style={{ color: "#666", margin: "5px 0 8px" }}>
                   View and unblock people you have blocked.
                 </p>
+
                 <Link href="/blocked-users">Manage blocked users →</Link>
               </div>
 
@@ -440,9 +458,11 @@ export default function SettingsPage() {
 
               <div>
                 <strong>Connections</strong>
+
                 <p style={{ color: "#666", margin: "5px 0 8px" }}>
                   Manage the people you are connected with.
                 </p>
+
                 <Link href="/connections">Manage connections →</Link>
               </div>
 
@@ -450,9 +470,11 @@ export default function SettingsPage() {
 
               <div>
                 <strong>Profile</strong>
+
                 <p style={{ color: "#666", margin: "5px 0 8px" }}>
                   Review or update your profile information.
                 </p>
+
                 <Link href="/profile">Edit profile →</Link>
               </div>
             </div>
