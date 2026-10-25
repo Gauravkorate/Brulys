@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -85,9 +84,7 @@ export default function PhotoPicker({ onChange }: Props) {
       return;
     }
 
-    const imageFiles = files.filter((file) =>
-      file.type.startsWith("image/"),
-    );
+    const imageFiles = files.filter((file) => file.type.startsWith("image/"));
 
     if (imageFiles.length !== files.length) {
       setMessage("Some files were skipped because they aren't images.");
@@ -117,7 +114,9 @@ export default function PhotoPicker({ onChange }: Props) {
             preview: URL.createObjectURL(compressedFile),
           });
         } catch {
-          setMessage(`Unable to process ${file.name}. Please try another image.`);
+          setMessage(
+            `Unable to process ${file.name}. Please try another image.`,
+          );
         }
       }
 
@@ -129,9 +128,7 @@ export default function PhotoPicker({ onChange }: Props) {
     }
   }
 
-  async function handleFileChange(
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) {
+  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     await addFiles(files);
 
@@ -242,10 +239,7 @@ export default function PhotoPicker({ onChange }: Props) {
   function makePrimary(index: number) {
     if (!photos[index]) return;
 
-    const reordered = [
-      photos[index],
-      ...photos.filter((_, i) => i !== index),
-    ];
+    const reordered = [photos[index], ...photos.filter((_, i) => i !== index)];
 
     updatePhotos(reordered);
   }
@@ -304,10 +298,7 @@ export default function PhotoPicker({ onChange }: Props) {
           {photos.map((photo, index) => (
             <div className="photo-item" key={photo.preview}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={photo.preview}
-                alt={`Profile photo ${index + 1}`}
-              />
+              <img src={photo.preview} alt={`${index + 1}`} />
 
               {index === 0 && (
                 <span className="main-photo-badge">Main photo</span>
