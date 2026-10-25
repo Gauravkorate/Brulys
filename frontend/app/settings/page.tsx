@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 const API =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ||
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
   "http://localhost:5000";
 
 type NotificationPreferences = {
