@@ -1,8 +1,7 @@
-
 "use client";
 
 import { useState } from "react";
-import type { CSSProperties, FormEvent } from "react";
+import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -30,24 +29,35 @@ const labelStyle: CSSProperties = {
   fontWeight: 600,
 };
 
+function getFormString(formData: FormData, key: string): string {
+  const value = formData.get(key);
+  return typeof value === "string" ? value : "";
+}
+
 export default function Signup() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function handleSignup(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function handleSignup(
+    event: Parameters<
+      NonNullable<React.ComponentProps<"form">["onSubmit"]>
+    >[0],
+  ) {
+    event.preventDefault();
+
+    if (loading) return;
 
     setLoading(true);
     setMessage("");
 
-    const formData = new FormData(e.currentTarget);
+    const formData = new FormData(event.currentTarget);
 
     const payload = {
-      email: String(formData.get("email") ?? "").trim(),
-      password: String(formData.get("password") ?? ""),
-      dateOfBirth: String(formData.get("dateOfBirth") ?? ""),
+      email: getFormString(formData, "email").trim(),
+      password: getFormString(formData, "password"),
+      dateOfBirth: getFormString(formData, "dateOfBirth"),
     };
 
     try {
@@ -71,10 +81,7 @@ export default function Signup() {
         return;
       }
 
-      sessionStorage.setItem(
-        "brulysPendingSignupUserId",
-        result.userId,
-      );
+      sessionStorage.setItem("brulysPendingSignupUserId", result.userId);
 
       router.push("/verify-otp");
     } catch {
@@ -153,7 +160,7 @@ export default function Signup() {
           }}
         >
           <label style={labelStyle}>
-            Email address
+            <span>Email address</span>
             <input
               name="email"
               type="email"
@@ -165,7 +172,7 @@ export default function Signup() {
           </label>
 
           <label style={labelStyle}>
-            Password
+            <span>Password</span>
             <input
               name="password"
               type="password"
@@ -178,7 +185,7 @@ export default function Signup() {
           </label>
 
           <label style={labelStyle}>
-            Date of birth
+            <span>Date of birth</span>
             <input
               name="dateOfBirth"
               type="date"
