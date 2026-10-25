@@ -8,7 +8,7 @@ type Photo = {
 };
 
 type Props = {
-  onChange: (photos: File[]) => void;
+  readonly onChange: (photos: File[]) => void;
 };
 
 const MAX_PHOTOS = 5;
