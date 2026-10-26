@@ -93,9 +93,7 @@ export default function ExplorePage() {
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(
-            data.message || "Unable to load nearby activities.",
-          );
+          throw new Error(data.message || "Unable to load nearby activities.");
         }
 
         const results: NearbyActivity[] = Array.isArray(data.activities)
@@ -158,7 +156,9 @@ export default function ExplorePage() {
         } else if (geoError.code === geoError.TIMEOUT) {
           setError("Location request timed out. Please try again.");
         } else {
-          setError("Unable to detect your location. Try searching for a place.");
+          setError(
+            "Unable to detect your location. Try searching for a place.",
+          );
         }
       },
       {
@@ -175,8 +175,8 @@ export default function ExplorePage() {
     }
 
     initialLocationRequested.current = true;
-    useMyLocation();
-  }, [useMyLocation]);
+    requestUserLocation();
+  }, [requestUserLocation]);
 
   async function searchPlace(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -374,10 +374,7 @@ export default function ExplorePage() {
         )}
 
         {locationPromptVisible && !location && (
-          <section
-            className="location-prompt"
-            aria-label="Location access"
-          >
+          <section className="location-prompt" aria-label="Location access">
             <button
               type="button"
               className="dismiss-prompt"
@@ -427,9 +424,7 @@ export default function ExplorePage() {
           </div>
         )}
 
-        <div className="map-attribution">
-          © OpenStreetMap contributors
-        </div>
+        <div className="map-attribution">© OpenStreetMap contributors</div>
 
         <nav className="bottom-navigation" aria-label="Main navigation">
           {NAV_ITEMS.map((item) => {
