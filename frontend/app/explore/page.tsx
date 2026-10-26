@@ -178,7 +178,7 @@ export default function ExplorePage() {
     requestUserLocation();
   }, [requestUserLocation]);
 
-  async function searchPlace(event: FormEvent<HTMLFormElement>) {
+  async function searchPlace(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const query = placeQuery.trim();
