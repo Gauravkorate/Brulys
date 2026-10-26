@@ -121,7 +121,7 @@ export default function ExplorePage() {
     [],
   );
 
-  const useMyLocation = useCallback(() => {
+  const requestUserLocation = useCallback(() => {
     if (!navigator.geolocation) {
       setError("Location is not supported by this browser.");
       setLocationPromptVisible(true);
