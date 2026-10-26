@@ -7,7 +7,7 @@ import {
   useEffect,
   useRef,
   useState,
-  type FormEvent,
+  type SubmitEvent,
 } from "react";
 import { useRouter } from "next/navigation";
 
