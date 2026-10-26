@@ -17,7 +17,7 @@ import type { ExploreMapProps } from "./ExploreMap";
 const ExploreMap = dynamic<ExploreMapProps>(() => import("./ExploreMap"), {
   ssr: false,
   loading: () => (
-    <div className="map-loading" role="status">
+    <div className="map-loading">
       Loading map...
     </div>
   ),
