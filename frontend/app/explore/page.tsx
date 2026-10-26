@@ -24,7 +24,7 @@ const ExploreMap = dynamic<ExploreMapProps>(() => import("./ExploreMap"), {
 });
 
 const API =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ||
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
   "http://localhost:5000";
 
 const DEFAULT_RADIUS_KM = 25;
@@ -408,9 +408,10 @@ export default function ExplorePage() {
         {(error || notice) && (
           <div
             className={error ? "map-status map-status-error" : "map-status"}
-            role={error ? "alert" : "status"}
+            role={error ? "alert" : undefined}
           >
-            <span>{error || notice}</span>
+            <output>{error || notice}</output>
+
             <button
               type="button"
               onClick={() => {
