@@ -460,11 +460,11 @@ export default function ExplorePage() {
               {error}
             </p>
           )}
+          ```tsx
           {notice && !error && (
-            <p className="status-message" role="status">
-              {notice}
-            </p>
+            <output className="status-message">{notice}</output>
           )}
+          ```
         </section>
 
         {locationLabel && (
