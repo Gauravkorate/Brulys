@@ -26,10 +26,7 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} h-full antialiased`}
-    >
+    <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-[#f7f8f3] text-[#263f32]">
         <header className="sticky top-0 z-40 border-b border-[#263f32]/10 bg-[#f7f8f3]/95 backdrop-blur-md">
           <div className="mx-auto flex min-h-[72px] w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -64,7 +61,7 @@ export default function RootLayout({
                 href="/explore"
                 className="inline-flex min-h-10 items-center justify-center rounded-full border border-[#345548]/15 bg-white px-4 text-sm font-semibold text-[#345548] transition-colors hover:border-[#345548] hover:bg-[#edf2e8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#39786b] focus-visible:ring-offset-2 sm:px-5"
               >
-                Explore
+                Explore{" "}
                 <span className="ml-2" aria-hidden="true">
                   ↗
                 </span>
