@@ -1,8 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import L from "leaflet";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import {
+  MapContainer,
+  Marker,
+  Popup,
+  TileLayer,
+  useMap,
+} from "react-leaflet";
 
 import type { NearbyActivity } from "./types";
 
@@ -26,81 +32,40 @@ function getActivityEmoji(category: string): string {
     return "⚽";
   }
 
-  if (/clubbing|club|nightlife|party|dj/.test(value)) {
-    return "🎉";
-  }
-
+  if (/clubbing|club|nightlife|party|dj/.test(value)) return "🎉";
   if (/trek|trekking|hiking|hike|mountain|trail|camping/.test(value)) {
     return "🥾";
   }
-
-  if (/movie|cinema|film/.test(value)) {
-    return "🎬";
-  }
-
-  if (/music|concert|singing|dance/.test(value)) {
-    return "🎵";
-  }
-
-  if (/coffee|cafe|café/.test(value)) {
-    return "☕";
-  }
-
-  if (/food|dining|restaurant|cooking/.test(value)) {
-    return "🍽️";
-  }
-
-  if (/photography|photograph|camera/.test(value)) {
-    return "📷";
-  }
-
-  if (/art|painting|craft/.test(value)) {
-    return "🎨";
-  }
-
-  if (/gaming|game|esports/.test(value)) {
-    return "🎮";
-  }
-
-  if (/travel|sightseeing|explore/.test(value)) {
-    return "🧭";
-  }
+  if (/movie|cinema|film/.test(value)) return "🎬";
+  if (/music|concert|singing|dance/.test(value)) return "🎵";
+  if (/coffee|cafe|café/.test(value)) return "☕";
+  if (/food|dining|restaurant|cooking/.test(value)) return "🍽️";
+  if (/photography|photograph|camera/.test(value)) return "📷";
+  if (/art|painting|craft/.test(value)) return "🎨";
+  if (/gaming|game|esports/.test(value)) return "🎮";
+  if (/travel|sightseeing|explore/.test(value)) return "🧭";
 
   return "✨";
 }
 
-function createActivityIcon(category: string, selected: boolean) {
-  const color = selected ? "#243d30" : "#34786f";
-  const border = selected ? "#dce5c7" : "#ffffff";
+function createActivityIcon(category: string, selected: boolean): L.DivIcon {
+  const background = selected ? "#263f32" : "#39786b";
+  const border = selected ? "#dce8b8" : "#ffffff";
   const emoji = getActivityEmoji(category);
 
   return L.divIcon({
     className: "brulys-activity-marker",
     html: `
-      <div style="
-        width: 42px;
-        height: 42px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: ${color};
-        border: 3px solid ${border};
-        border-radius: 50% 50% 50% 8px;
-        box-sizing: border-box;
-        transform: rotate(-45deg);
-        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+      <div class="brulys-marker-pin" style="
+        background: ${background};
+        border-color: ${border};
       ">
-        <span style="
-          font-size: 19px;
-          line-height: 1;
-          transform: rotate(45deg);
-          display: inline-block;
-        ">${emoji}</span>
+        <span class="brulys-marker-emoji">${emoji}</span>
       </div>
     `,
-    iconSize: [42, 42],
-    iconAnchor: [21, 42],
-    popupAnchor: [0, -38],
+    iconSize: [44, 50],
+    iconAnchor: [22, 44],
+    popupAnchor: [0, -42],
   });
 }
 
@@ -113,14 +78,27 @@ function MapViewport({
 }) {
   const map = useMap();
 
-  const centerLatitude = center[0];
-  const centerLongitude = center[1];
+  const latitude = center[0];
+  const longitude = center[1];
 
   useEffect(() => {
-    map.setView([centerLatitude, centerLongitude], zoom, { animate: true });
-  }, [map, centerLatitude, centerLongitude, zoom]);
+    map.setView([latitude, longitude], zoom, { animate: true });
+  }, [map, latitude, longitude, zoom]);
 
   return null;
+}
+
+function formatStartDate(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Date to be confirmed";
+  }
+
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
 }
 
 export default function ExploreMap({
@@ -131,142 +109,301 @@ export default function ExploreMap({
   onSelectActivity,
   onViewActivity,
 }: ExploreMapProps) {
+  const icons = useMemo(() => {
+    const result = new Map<string, L.DivIcon>();
+
+    for (const activity of activities) {
+      const selected = selectedActivity?.id === activity.id;
+      result.set(
+        activity.id,
+        createActivityIcon(activity.category, selected),
+      );
+    }
+
+    return result;
+  }, [activities, selectedActivity?.id]);
+
   return (
-    <MapContainer
-      center={[center[0], center[1]]}
-      zoom={zoom}
-      scrollWheelZoom
-      className="brulys-map"
-      style={{
-        width: "100%",
-        height: "min(72vh, 680px)",
-        minHeight: "440px",
-        borderRadius: "18px",
-        zIndex: 0,
-        background: "#e7ebe2",
-      }}
-    >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+    <>
+      <style jsx global>{`
+        .brulys-map {
+          width: 100%;
+          height: min(76vh, 760px);
+          min-height: 420px;
+          border: 1px solid rgba(38, 63, 50, 0.12);
+          border-radius: 24px;
+          background: #e9eee6;
+          box-shadow: 0 12px 35px rgba(38, 63, 50, 0.09);
+          isolation: isolate;
+          z-index: 0;
+        }
 
-      <MapViewport center={center} zoom={zoom} />
+        .brulys-map .leaflet-control-zoom {
+          overflow: hidden;
+          border: 1px solid rgba(38, 63, 50, 0.12);
+          border-radius: 12px;
+          box-shadow: 0 4px 14px rgba(38, 63, 50, 0.12);
+        }
 
-      {activities.map((activity) => {
-        const selected = selectedActivity?.id === activity.id;
+        .brulys-map .leaflet-control-zoom a {
+          width: 36px;
+          height: 36px;
+          line-height: 36px;
+          color: #263f32;
+          background: #fff;
+        }
 
-        return (
-          <Marker
-            key={activity.id}
-            position={[activity.latitude, activity.longitude]}
-            icon={createActivityIcon(activity.category, selected)}
-            eventHandlers={{
-              click: () => onSelectActivity(activity.id),
-            }}
-          >
-            <Popup
-              maxWidth={320}
-              minWidth={260}
-              maxHeight={280}
-              autoPan
-              keepInView
-              autoPanPadding={[30, 100]}
+        .brulys-map .leaflet-control-zoom a:hover {
+          background: #f0f4eb;
+        }
+
+        .brulys-map .leaflet-popup-content-wrapper {
+          overflow: hidden;
+          border-radius: 18px;
+          box-shadow: 0 12px 36px rgba(28, 43, 33, 0.18);
+        }
+
+        .brulys-map .leaflet-popup-content {
+          width: min(270px, calc(100vw - 100px)) !important;
+          margin: 16px;
+          line-height: 1.5;
+        }
+
+        .brulys-map .leaflet-popup-tip {
+          background: #fff;
+        }
+
+        .brulys-activity-marker {
+          background: transparent;
+          border: 0;
+        }
+
+        .brulys-marker-pin {
+          display: flex;
+          width: 42px;
+          height: 42px;
+          align-items: center;
+          justify-content: center;
+          border: 3px solid #fff;
+          border-radius: 50% 50% 50% 9px;
+          box-sizing: border-box;
+          box-shadow: 0 5px 14px rgba(25, 45, 34, 0.3);
+          transform: rotate(-45deg);
+          transition:
+            width 160ms ease,
+            height 160ms ease,
+            box-shadow 160ms ease;
+        }
+
+        .brulys-marker-emoji {
+          display: inline-block;
+          font-size: 19px;
+          line-height: 1;
+          transform: rotate(45deg);
+        }
+
+        @media (max-width: 640px) {
+          .brulys-map {
+            height: 68vh;
+            min-height: 360px;
+            border-radius: 18px;
+          }
+
+          .brulys-map .leaflet-popup-content {
+            margin: 13px;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .brulys-marker-pin {
+            transition: none;
+          }
+        }
+      `}</style>
+
+      <MapContainer
+        center={[center[0], center[1]]}
+        zoom={zoom}
+        scrollWheelZoom
+        className="brulys-map"
+        preferCanvas
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          maxZoom={19}
+        />
+
+        <MapViewport center={center} zoom={zoom} />
+
+        {activities.map((activity) => {
+          const icon = icons.get(activity.id);
+
+          if (!icon) {
+            return null;
+          }
+
+          return (
+            <Marker
+              key={activity.id}
+              position={[activity.latitude, activity.longitude]}
+              icon={icon}
+              eventHandlers={{
+                click: () => onSelectActivity(activity.id),
+              }}
             >
-              <div style={{ padding: "4px 2px" }}>
-                <span
-                  style={{
-                    display: "inline-block",
-                    padding: "4px 9px",
-                    borderRadius: 999,
-                    background: "#e6eee4",
-                    color: "#345548",
-                    fontSize: 11,
-                    fontWeight: 700,
-                  }}
-                >
-                  {activity.category}
-                </span>
+              <Popup
+                maxWidth={320}
+                minWidth={220}
+                autoPan
+                keepInView
+                autoPanPadding={[24, 36]}
+              >
+                <article className="activity-popup">
+                  <span className="activity-category">
+                    {getActivityEmoji(activity.category)} {activity.category}
+                  </span>
 
-                <h3
-                  style={{
-                    margin: "10px 0 7px",
-                    fontSize: 18,
-                    lineHeight: 1.3,
-                    color: "#26352b",
-                  }}
-                >
-                  {activity.title}
-                </h3>
+                  <h3 className="activity-title">{activity.title}</h3>
 
-                {activity.description && (
-                  <p
-                    style={{
-                      margin: "0 0 12px",
-                      fontSize: 13,
-                      lineHeight: 1.6,
-                      color: "#536157",
-                      whiteSpace: "pre-wrap",
-                      overflowWrap: "anywhere",
-                    }}
-                  >
-                    {activity.description}
-                  </p>
-                )}
+                  {activity.description ? (
+                    <p className="activity-description">
+                      {activity.description}
+                    </p>
+                  ) : null}
 
-                <div
-                  style={{
-                    padding: "10px 0",
-                    borderTop: "1px solid #e6e9e2",
-                    fontSize: 12,
-                    lineHeight: 1.8,
-                    color: "#536157",
-                  }}
-                >
-                  <div>
-                    📍{" "}
-                    {activity.venueName
-                      ? activity.venueName
-                      : `${activity.city}, ${activity.country}`}
+                  <div className="activity-details">
+                    <p>
+                      <span aria-hidden="true">📍</span>{" "}
+                      {activity.venueName ||
+                        `${activity.city}, ${activity.country}`}
+                    </p>
+
+                    {activity.venueName ? (
+                      <p>
+                        <span aria-hidden="true">🌍</span>{" "}
+                        {activity.city}, {activity.country}
+                      </p>
+                    ) : null}
+
+                    <p>
+                      <span aria-hidden="true">🕒</span>{" "}
+                      {formatStartDate(activity.startsAt)}
+                    </p>
+
+                    {typeof activity.availableSpots === "number" ? (
+                      <p>
+                        <span aria-hidden="true">👥</span>{" "}
+                        {activity.availableSpots} spots available
+                      </p>
+                    ) : null}
+
+                    {Number.isFinite(activity.distanceKm) ? (
+                      <p>
+                        <span aria-hidden="true">📏</span>{" "}
+                        {activity.distanceKm.toFixed(1)} km away
+                      </p>
+                    ) : null}
                   </div>
 
-                  {activity.venueName && (
-                    <div>
-                      {activity.city}, {activity.country}
-                    </div>
-                  )}
+                  <button
+                    type="button"
+                    className="activity-view-button"
+                    onClick={() => onViewActivity(activity.id)}
+                  >
+                    View activity <span aria-hidden="true">→</span>
+                  </button>
+                </article>
 
-                  <div>🕒 {new Date(activity.startsAt).toLocaleString()}</div>
+                <style jsx>{`
+                  .activity-popup {
+                    color: #263f32;
+                    font-family: inherit;
+                  }
 
-                  {typeof activity.availableSpots === "number" && (
-                    <div>👥 {activity.availableSpots} spots available</div>
-                  )}
+                  .activity-category {
+                    display: inline-flex;
+                    align-items: center;
+                    padding: 5px 10px;
+                    border-radius: 999px;
+                    background: #edf2e8;
+                    color: #345548;
+                    font-size: 11px;
+                    font-weight: 700;
+                    letter-spacing: 0.02em;
+                  }
 
-                  <div>📏 {activity.distanceKm.toFixed(1)} km away</div>
-                </div>
+                  .activity-title {
+                    margin: 11px 0 7px;
+                    color: #263f32;
+                    font-size: 18px;
+                    font-weight: 750;
+                    line-height: 1.3;
+                    overflow-wrap: anywhere;
+                  }
 
-                <button
-                  type="button"
-                  onClick={() => onViewActivity(activity.id)}
-                  style={{
-                    width: "100%",
-                    border: 0,
-                    borderRadius: 9,
-                    padding: "11px 12px",
-                    marginTop: 4,
-                    background: "#345548",
-                    color: "#ffffff",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  View Activity &amp; Review Host →
-                </button>
-              </div>
-            </Popup>
-          </Marker>
-        );
-      })}
-    </MapContainer>
+                  .activity-description {
+                    margin: 0 0 12px;
+                    color: #617066;
+                    font-size: 13px;
+                    line-height: 1.6;
+                    white-space: pre-wrap;
+                    overflow-wrap: anywhere;
+                  }
+
+                  .activity-details {
+                    display: grid;
+                    gap: 6px;
+                    padding: 12px 0;
+                    border-top: 1px solid #e9eee6;
+                  }
+
+                  .activity-details p {
+                    margin: 0;
+                    color: #58675c;
+                    font-size: 12px;
+                    line-height: 1.5;
+                    overflow-wrap: anywhere;
+                  }
+
+                  .activity-view-button {
+                    display: flex;
+                    width: 100%;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 10px;
+                    margin-top: 4px;
+                    padding: 12px 14px;
+                    border: 0;
+                    border-radius: 11px;
+                    background: #345548;
+                    color: #fff;
+                    font-size: 13px;
+                    font-weight: 700;
+                    cursor: pointer;
+                    transition: background 160ms ease;
+                  }
+
+                  .activity-view-button:hover {
+                    background: #263f32;
+                  }
+
+                  .activity-view-button:focus-visible {
+                    outline: 3px solid #a8bd83;
+                    outline-offset: 3px;
+                  }
+
+                  @media (prefers-reduced-motion: reduce) {
+                    .activity-view-button {
+                      transition: none;
+                    }
+                  }
+                `}</style>
+              </Popup>
+            </Marker>
+          );
+        })}
+      </MapContainer>
+    </>
   );
 }
