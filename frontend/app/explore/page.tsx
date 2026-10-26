@@ -397,22 +397,23 @@ export default function ExplorePage() {
               + Create
             </button>
           </div>
-
+          ```tsx
           {featuredActivities.length > 0 ? (
             <div className="event-card-list">
-              {featuredActivities.map((activity, index) => (
+              {featuredActivities.map((activity) => (
                 <article
+                  key={activity.id}
                   className={
                     selectedId === activity.id
                       ? "event-card selected"
                       : "event-card"
                   }
-                  key={activity.id}
                 >
                   <div className="event-card-top">
                     <span className="event-category">
                       {activity.category || "Activity"}
                     </span>
+
                     <button
                       type="button"
                       className="bookmark-button"
@@ -449,29 +450,16 @@ export default function ExplorePage() {
               ))}
             </div>
           ) : (
-            <div className="empty-events">
-              <span className="empty-events-icon" aria-hidden="true">
-                ✳
-              </span>
-              <div>
-                <strong>
-                  {loading ? "Finding activities..." : "Find your next plan"}
-                </strong>
-                <p>
-                  {loading
-                    ? "Looking for activities near your selected location."
-                    : "Search a city or use your location to discover activities nearby."}
-                </p>
-              </div>
-            </div>
+            <p className="empty-message">
+              No activities found nearby. Try searching another location.
+            </p>
           )}
-
+          ```
           {error && (
             <p className="status-message error-message" role="alert">
               {error}
             </p>
           )}
-
           {notice && !error && (
             <p className="status-message" role="status">
               {notice}
