@@ -309,7 +309,7 @@ export default function ExplorePage() {
           <button
             type="button"
             className="map-tool-button"
-            onClick={useMyLocation}
+            onClick={requestUserLocation}
             disabled={busy}
             aria-label="Use my current location"
             title="Use my location"
@@ -397,7 +397,7 @@ export default function ExplorePage() {
             <button
               type="button"
               className="primary-location-button"
-              onClick={useMyLocation}
+              onClick={requestUserLocation}
               disabled={busy}
             >
               {locating ? "Finding location…" : "Use my location"}
