@@ -2,13 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import L from "leaflet";
-import {
-  MapContainer,
-  Marker,
-  Popup,
-  TileLayer,
-  useMap,
-} from "react-leaflet";
+import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 
 import type { NearbyActivity } from "./types";
 
@@ -114,10 +108,7 @@ export default function ExploreMap({
 
     for (const activity of activities) {
       const selected = selectedActivity?.id === activity.id;
-      result.set(
-        activity.id,
-        createActivityIcon(activity.category, selected),
-      );
+      result.set(activity.id, createActivityIcon(activity.category, selected));
     }
 
     return result;
@@ -219,6 +210,88 @@ export default function ExploreMap({
             transition: none;
           }
         }
+        .activity-popup {
+          color: #263f32;
+          font-family: inherit;
+        }
+
+        .activity-category {
+          display: inline-flex;
+          align-items: center;
+          padding: 5px 10px;
+          border-radius: 999px;
+          background: #edf2e8;
+          color: #345548;
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.02em;
+        }
+
+        .activity-title {
+          margin: 11px 0 7px;
+          color: #263f32;
+          font-size: 18px;
+          font-weight: 750;
+          line-height: 1.3;
+          overflow-wrap: anywhere;
+        }
+
+        .activity-description {
+          margin: 0 0 12px;
+          color: #617066;
+          font-size: 13px;
+          line-height: 1.6;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+        }
+
+        .activity-details {
+          display: grid;
+          gap: 6px;
+          padding: 12px 0;
+          border-top: 1px solid #e9eee6;
+        }
+
+        .activity-details p {
+          margin: 0;
+          color: #58675c;
+          font-size: 12px;
+          line-height: 1.5;
+          overflow-wrap: anywhere;
+        }
+
+        .activity-view-button {
+          display: flex;
+          width: 100%;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          margin-top: 4px;
+          padding: 12px 14px;
+          border: 0;
+          border-radius: 11px;
+          background: #345548;
+          color: #fff;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: background 160ms ease;
+        }
+
+        .activity-view-button:hover {
+          background: #263f32;
+        }
+
+        .activity-view-button:focus-visible {
+          outline: 3px solid #a8bd83;
+          outline-offset: 3px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .activity-view-button {
+            transition: none;
+          }
+        }
       `}</style>
 
       <MapContainer
@@ -281,8 +354,8 @@ export default function ExploreMap({
 
                     {activity.venueName ? (
                       <p>
-                        <span aria-hidden="true">🌍</span>{" "}
-                        {activity.city}, {activity.country}
+                        <span aria-hidden="true">🌍</span> {activity.city},{" "}
+                        {activity.country}
                       </p>
                     ) : null}
 
@@ -314,8 +387,6 @@ export default function ExploreMap({
                     View activity <span aria-hidden="true">→</span>
                   </button>
                 </article>
-
-              
               </Popup>
             </Marker>
           );
