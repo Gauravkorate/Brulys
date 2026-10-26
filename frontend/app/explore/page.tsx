@@ -16,11 +16,7 @@ import type { ExploreMapProps } from "./ExploreMap";
 
 const ExploreMap = dynamic<ExploreMapProps>(() => import("./ExploreMap"), {
   ssr: false,
-  loading: () => (
-    <div className="map-loading">
-      Loading map...
-    </div>
-  ),
+  loading: () => <div className="map-loading">Loading map...</div>,
 });
 
 const API =
@@ -280,6 +276,9 @@ export default function ExplorePage() {
             router.push(`/activity/${encodeURIComponent(id)}`)
           }
         />
+        <Link href="/" className="map-brand" aria-label="Brulys home">
+          BRULYS
+        </Link>
 
         {/* Brand only: no separate header bar or profile button. */}
         <Link href="/" className="map-brand" aria-label="Brulys home">
@@ -472,22 +471,24 @@ export default function ExplorePage() {
           width: 100%;
           height: 100%;
           min-height: 0;
-          border: 0;
           border-radius: 0;
-          box-shadow: none;
         }
+
 
         .map-brand {
           position: absolute;
-          top: max(18px, env(safe-area-inset-top));
-          left: 22px;
+          top: max(20px, env(safe-area-inset-top));
+          left: 24px;
           z-index: 1000;
+
           color: #263f32;
-          font-size: 25px;
+          font-size: 27px;
           font-weight: 900;
           letter-spacing: 0.12em;
           text-decoration: none;
-          text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
+
+          /* Keep the logo readable over map tiles */
+          text-shadow: 0 1px 8px rgba(255, 255, 255, 0.9);
         }
 
         .map-search {
