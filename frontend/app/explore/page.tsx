@@ -1,7 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 
 import type { Coordinates, NearbyActivity } from "./types";
@@ -9,16 +15,19 @@ import type { ExploreMapProps } from "./ExploreMap";
 
 const ExploreMap = dynamic<ExploreMapProps>(() => import("./ExploreMap"), {
   ssr: false,
-  loading: () => <div className="explore-map-loading">Loading your map...</div>,
+  loading: () => (
+    <div className="map-loading" role="status">
+      Loading map...
+    </div>
+  ),
 });
 
 const API =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ||
   "http://localhost:5000";
 
 const DEFAULT_RADIUS_KM = 25;
-const DEFAULT_CENTER: [number, number] = [37.7749, -122.4194];
-
+const DEFAULT_CENTER: [number, number] = [20.5937, 78.9629];
 const RADIUS_OPTIONS = [5, 10, 25, 50, 75, 100];
 
 type GeocodingResult = {
@@ -38,6 +47,7 @@ const NAV_ITEMS = [
 
 export default function ExplorePage() {
   const router = useRouter();
+  const initialLocationRequested = useRef(false);
 
   const [location, setLocation] = useState<Coordinates | null>(null);
   const [locationLabel, setLocationLabel] = useState("");
@@ -45,7 +55,6 @@ export default function ExplorePage() {
 
   const [radiusKm, setRadiusKm] = useState(DEFAULT_RADIUS_KM);
   const [radiusOpen, setRadiusOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   const [activities, setActivities] = useState<NearbyActivity[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -53,6 +62,7 @@ export default function ExplorePage() {
   const [loading, setLoading] = useState(false);
   const [locating, setLocating] = useState(false);
   const [searchingPlace, setSearchingPlace] = useState(false);
+  const [locationPromptVisible, setLocationPromptVisible] = useState(true);
 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -60,54 +70,60 @@ export default function ExplorePage() {
   const selectedActivity =
     activities.find((activity) => activity.id === selectedId) ?? null;
 
-  async function fetchActivities(coords: Coordinates, radius: number) {
-    setLoading(true);
-    setError("");
-    setNotice("");
-    setSelectedId(null);
+  const fetchActivities = useCallback(
+    async (coords: Coordinates, radius: number) => {
+      setLoading(true);
+      setError("");
+      setNotice("");
+      setSelectedId(null);
 
-    try {
-      const params = new URLSearchParams({
-        latitude: String(coords.latitude),
-        longitude: String(coords.longitude),
-        radiusKm: String(radius),
-      });
+      try {
+        const params = new URLSearchParams({
+          latitude: String(coords.latitude),
+          longitude: String(coords.longitude),
+          radiusKm: String(radius),
+        });
 
-      const response = await fetch(
-        `${API}/api/activities/nearby?${params.toString()}`,
-        { credentials: "include" },
-      );
+        const response = await fetch(
+          `${API}/api/activities/nearby?${params.toString()}`,
+          { credentials: "include" },
+        );
 
-      const data = await response.json();
+        const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.message || "Unable to load nearby activities.");
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Unable to load nearby activities.",
+          );
+        }
+
+        const results: NearbyActivity[] = Array.isArray(data.activities)
+          ? data.activities
+          : [];
+
+        setActivities(results);
+
+        setNotice(
+          results.length
+            ? `${results.length} activities found within ${radius} km.`
+            : `No activities found within ${radius} km. Try another location or radius.`,
+        );
+      } catch (err) {
+        setActivities([]);
+        setError(
+          err instanceof Error ? err.message : "Unable to load activities.",
+        );
+      } finally {
+        setLoading(false);
       }
+    },
+    [],
+  );
 
-      const results: NearbyActivity[] = Array.isArray(data.activities)
-        ? data.activities
-        : [];
-
-      setActivities(results);
-
-      setNotice(
-        results.length
-          ? `${results.length} activities found within ${radius} km.`
-          : `No activities found within ${radius} km. Try another location or radius.`,
-      );
-    } catch (err) {
-      setActivities([]);
-      setError(
-        err instanceof Error ? err.message : "Unable to load activities.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function useMyLocation() {
+  const useMyLocation = useCallback(() => {
     if (!navigator.geolocation) {
       setError("Location is not supported by this browser.");
+      setLocationPromptVisible(true);
       return;
     }
 
@@ -125,19 +141,23 @@ export default function ExplorePage() {
         setLocation(coords);
         setLocationLabel("your current location");
         setPlaceQuery("");
+        setLocationPromptVisible(false);
         setLocating(false);
 
         void fetchActivities(coords, radiusKm);
       },
       (geoError) => {
         setLocating(false);
+        setLocationPromptVisible(true);
 
         if (geoError.code === geoError.PERMISSION_DENIED) {
-          setError("Location access denied. Check your browser permissions.");
+          setError(
+            "Location permission was denied. Search for a place or enable location access in your browser settings.",
+          );
         } else if (geoError.code === geoError.TIMEOUT) {
           setError("Location request timed out. Please try again.");
         } else {
-          setError("Unable to detect your current location.");
+          setError("Unable to detect your location. Try searching for a place.");
         }
       },
       {
@@ -146,11 +166,18 @@ export default function ExplorePage() {
         maximumAge: 300000,
       },
     );
-  }
+  }, [fetchActivities, radiusKm]);
 
-  async function searchPlace(
-    event: Parameters<NonNullable<React.ComponentProps<"form">["onSubmit"]>>[0],
-  ) {
+  useEffect(() => {
+    if (initialLocationRequested.current) {
+      return;
+    }
+
+    initialLocationRequested.current = true;
+    useMyLocation();
+  }, [useMyLocation]);
+
+  async function searchPlace(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const query = placeQuery.trim();
@@ -210,6 +237,7 @@ export default function ExplorePage() {
       setLocationLabel(
         result.name || result.display_name.split(",").slice(0, 2).join(","),
       );
+      setLocationPromptVisible(false);
 
       await fetchActivities(coords, radiusKm);
     } catch (err) {
@@ -235,13 +263,12 @@ export default function ExplorePage() {
     ? [location.latitude, location.longitude]
     : DEFAULT_CENTER;
 
-  const mapZoom = location ? 13 : 12;
-  const featuredActivities = activities.slice(0, 2);
+  const mapZoom = location ? 13 : 5;
   const busy = loading || locating || searchingPlace;
 
   return (
-    <main className="explore-page">
-      <section className="explore-map-area" aria-label="Explore activities map">
+    <main className="explore-screen">
+      <section className="map-canvas" aria-label="Explore activities">
         <ExploreMap
           activities={activities}
           center={mapCenter}
@@ -253,53 +280,13 @@ export default function ExplorePage() {
           }
         />
 
-        <header className="explore-topbar">
-          <button
-            type="button"
-            className="floating-button menu-button"
-            aria-label="Open navigation menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <span aria-hidden="true">{menuOpen ? "×" : "☰"}</span>
-          </button>
+        {/* Brand only: no separate header bar or profile button. */}
+        <Link href="/" className="map-brand" aria-label="Brulys home">
+          BRULYS
+        </Link>
 
-          <h1 className="explore-logo">BRULYS</h1>
-
-          <button
-            type="button"
-            className="profile-pill"
-            onClick={() => router.push("/profile")}
-          >
-            <span>Profile</span>
-            <span className="profile-symbol" aria-hidden="true">
-              ♙
-            </span>
-          </button>
-        </header>
-
-        {menuOpen && (
-          <nav className="menu-popover" aria-label="Main menu">
-            <button
-              type="button"
-              onClick={() => router.push("/host-dashboard")}
-            >
-              Host dashboard
-            </button>
-            <button type="button" onClick={() => router.push("/notifications")}>
-              Notifications
-            </button>
-            <button type="button" onClick={() => router.push("/settings")}>
-              Settings
-            </button>
-            <button type="button" onClick={useMyLocation}>
-              Use my location
-            </button>
-          </nav>
-        )}
-
-        <form className="explore-search" onSubmit={searchPlace}>
-          <span className="search-icon" aria-hidden="true">
+        <form className="map-search" onSubmit={searchPlace}>
+          <span className="search-symbol" aria-hidden="true">
             ⌕
           </span>
 
@@ -307,25 +294,20 @@ export default function ExplorePage() {
             type="search"
             value={placeQuery}
             onChange={(event) => setPlaceQuery(event.target.value)}
-            placeholder="Search friends, events, places"
+            placeholder="Search places and activities"
             aria-label="Search activities by city or area"
             maxLength={150}
           />
 
-          <button
-            type="submit"
-            className="filter-button"
-            aria-label="Search location"
-            disabled={busy}
-          >
+          <button type="submit" disabled={busy} aria-label="Search">
             {searchingPlace ? "…" : "↵"}
           </button>
         </form>
 
-        <div className="map-action-buttons">
+        <div className="map-tools">
           <button
             type="button"
-            className="floating-button location-button"
+            className="map-tool-button"
             onClick={useMyLocation}
             disabled={busy}
             aria-label="Use my current location"
@@ -334,10 +316,10 @@ export default function ExplorePage() {
             {locating ? "…" : "◎"}
           </button>
 
-          <div className="radius-control">
+          <div className="radius-wrapper">
             <button
               type="button"
-              className="floating-button radius-button"
+              className="map-tool-button"
               aria-label="Change search radius"
               aria-expanded={radiusOpen}
               onClick={() => setRadiusOpen((open) => !open)}
@@ -347,7 +329,7 @@ export default function ExplorePage() {
 
             {radiusOpen && (
               <div className="radius-popover">
-                <div className="radius-heading">
+                <div className="radius-title">
                   <strong>Search radius</strong>
                   <span>{radiusKm} km</span>
                 </div>
@@ -359,9 +341,10 @@ export default function ExplorePage() {
                       key={radius}
                       className={
                         radiusKm === radius
-                          ? "radius-option active"
+                          ? "radius-option radius-option-active"
                           : "radius-option"
                       }
+                      aria-pressed={radiusKm === radius}
                       onClick={() => setRadiusKm(radius)}
                     >
                       {radius}
@@ -382,99 +365,70 @@ export default function ExplorePage() {
           </div>
         </div>
 
-        <section className="featured-events" aria-label="Nearby activities">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">DISCOVER TOGETHER</p>
-              <h2>Happening nearby</h2>
-            </div>
-
-            <button
-              type="button"
-              className="view-all-button"
-              onClick={() => router.push("/create-activity")}
-            >
-              + Create
-            </button>
-          </div>
-          ```tsx
-          {featuredActivities.length > 0 ? (
-            <div className="event-card-list">
-              {featuredActivities.map((activity) => (
-                <article
-                  key={activity.id}
-                  className={
-                    selectedId === activity.id
-                      ? "event-card selected"
-                      : "event-card"
-                  }
-                >
-                  <div className="event-card-top">
-                    <span className="event-category">
-                      {activity.category || "Activity"}
-                    </span>
-
-                    <button
-                      type="button"
-                      className="bookmark-button"
-                      aria-label={`Show ${activity.title} on map`}
-                      onClick={() => setSelectedId(activity.id)}
-                    >
-                      ♧
-                    </button>
-                  </div>
-
-                  <h3>{activity.title}</h3>
-
-                  <p className="event-description">
-                    {activity.description ||
-                      `${activity.city}, ${activity.country}`}
-                  </p>
-
-                  <div className="event-card-footer">
-                    <span>📍 {activity.distanceKm.toFixed(1)} km away</span>
-
-                    <button
-                      type="button"
-                      className="event-view-button"
-                      onClick={() =>
-                        router.push(
-                          `/activity/${encodeURIComponent(activity.id)}`,
-                        )
-                      }
-                    >
-                      View
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="empty-message">
-              No activities found nearby. Try searching another location.
-            </p>
-          )}
-          ```
-          {error && (
-            <p className="status-message error-message" role="alert">
-              {error}
-            </p>
-          )}
-          ```tsx
-          {notice && !error && (
-            <output className="status-message">{notice}</output>
-          )}
-          ```
-        </section>
-
         {locationLabel && (
-          <div className="location-label">
+          <div className="map-location-label">
             <span aria-hidden="true">●</span>
-            Near {locationLabel}
+            <span>Near {locationLabel}</span>
           </div>
         )}
 
-        <div className="map-attribution">© OpenStreetMap contributors</div>
+        {locationPromptVisible && !location && (
+          <section
+            className="location-prompt"
+            aria-label="Location access"
+          >
+            <button
+              type="button"
+              className="dismiss-prompt"
+              onClick={() => setLocationPromptVisible(false)}
+              aria-label="Dismiss location prompt"
+            >
+              ×
+            </button>
+
+            <div className="location-prompt-icon" aria-hidden="true">
+              ◎
+            </div>
+
+            <h2>Find activities around you</h2>
+            <p>
+              Share your location to explore activities in your area, or search
+              for a place using the search bar.
+            </p>
+
+            <button
+              type="button"
+              className="primary-location-button"
+              onClick={useMyLocation}
+              disabled={busy}
+            >
+              {locating ? "Finding location…" : "Use my location"}
+            </button>
+          </section>
+        )}
+
+        {(error || notice) && (
+          <div
+            className={error ? "map-status map-status-error" : "map-status"}
+            role={error ? "alert" : "status"}
+          >
+            <span>{error || notice}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setError("");
+                setNotice("");
+              }}
+              aria-label="Dismiss message"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        <div className="map-attribution">
+          © OpenStreetMap contributors
+        </div>
 
         <nav className="bottom-navigation" aria-label="Main navigation">
           {NAV_ITEMS.map((item) => {
@@ -484,7 +438,7 @@ export default function ExplorePage() {
               <button
                 type="button"
                 key={item.label}
-                className={active ? "nav-item active" : "nav-item"}
+                className={active ? "nav-item nav-item-active" : "nav-item"}
                 aria-current={active ? "page" : undefined}
                 onClick={() => router.push(item.path)}
               >
@@ -499,549 +453,404 @@ export default function ExplorePage() {
       </section>
 
       <style jsx>{`
-        .explore-page {
-          width: 100%;
-          min-height: calc(100dvh - 70px);
-          color: #202a30;
-          background: #e6f0f4;
-          font-family: Arial, Helvetica, sans-serif;
-        }
-
-        .explore-map-area {
+        .explore-screen {
           position: relative;
-          min-height: calc(100dvh - 70px);
-          height: calc(100dvh - 70px);
+          width: 100%;
+          height: 100dvh;
+          min-height: 480px;
           overflow: hidden;
-          isolation: isolate;
-          background: #dcebf3;
+          background: #e9eee6;
         }
 
-        .explore-topbar {
+        .map-canvas {
           position: absolute;
-          z-index: 500;
-          top: 18px;
-          left: 22px;
-          right: 22px;
-          display: grid;
-          grid-template-columns: 44px 1fr 100px;
-          align-items: center;
-          gap: 12px;
-          pointer-events: none;
+          inset: 0;
+          overflow: hidden;
+          background: #e9eee6;
         }
 
-        .explore-topbar > * {
-          pointer-events: auto;
-        }
-
-        .floating-button,
-        .profile-pill {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          border: 1px solid rgba(30, 47, 54, 0.06);
-          background: rgba(255, 255, 255, 0.96);
-          color: #26333b;
-          box-shadow: 0 4px 15px rgba(38, 55, 65, 0.13);
-          cursor: pointer;
-        }
-
-        .floating-button {
-          width: 42px;
-          height: 42px;
-          border-radius: 14px;
-          font-size: 20px;
-        }
-
-        .floating-button:disabled {
-          cursor: wait;
-          opacity: 0.6;
-        }
-
-        .explore-logo {
-          margin: 0;
-          text-align: center;
-          font-size: 23px;
-          font-weight: 800;
-          letter-spacing: -0.8px;
-          color: #18232b;
-        }
-
-        .profile-pill {
-          min-height: 42px;
-          gap: 10px;
-          padding: 5px 7px 5px 14px;
-          border-radius: 999px;
-          font-size: 13px;
-          font-weight: 700;
-        }
-
-        .profile-symbol {
-          display: grid;
-          width: 30px;
-          height: 30px;
-          place-items: center;
-          border-radius: 50%;
-          background: #e9e0f7;
-          color: #6e4da3;
-          font-size: 21px;
-        }
-
-        .menu-popover {
+        .map-canvas :global(.brulys-map) {
           position: absolute;
-          z-index: 700;
-          top: 70px;
-          left: 22px;
-          display: grid;
-          width: 205px;
-          gap: 4px;
-          padding: 10px;
-          border: 1px solid #e6e9ed;
-          border-radius: 16px;
-          background: white;
-          box-shadow: 0 12px 35px rgba(25, 40, 48, 0.18);
-        }
-
-        .menu-popover button {
-          padding: 11px 12px;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          min-height: 0;
           border: 0;
-          border-radius: 9px;
-          background: transparent;
-          color: #27333a;
-          text-align: left;
-          cursor: pointer;
+          border-radius: 0;
+          box-shadow: none;
         }
 
-        .menu-popover button:hover {
-          background: #f1f5f6;
-        }
-
-        .explore-search {
+        .map-brand {
           position: absolute;
-          z-index: 500;
-          top: 78px;
+          top: max(18px, env(safe-area-inset-top));
+          left: 22px;
+          z-index: 1000;
+          color: #263f32;
+          font-size: 25px;
+          font-weight: 900;
+          letter-spacing: 0.12em;
+          text-decoration: none;
+          text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
+        }
+
+        .map-search {
+          position: absolute;
+          top: max(70px, calc(env(safe-area-inset-top) + 58px));
           left: 50%;
+          z-index: 1000;
           display: flex;
-          width: min(460px, calc(100% - 36px));
-          min-height: 48px;
+          width: min(520px, calc(100% - 36px));
+          min-height: 54px;
           align-items: center;
           gap: 10px;
-          padding: 5px 7px 5px 15px;
-          border: 1px solid rgba(30, 47, 54, 0.07);
-          border-radius: 15px;
+          padding: 6px 7px 6px 17px;
+          border: 1px solid rgba(38, 63, 50, 0.1);
+          border-radius: 17px;
           background: rgba(255, 255, 255, 0.96);
-          box-shadow: 0 6px 22px rgba(38, 55, 65, 0.14);
+          box-shadow: 0 7px 28px rgba(27, 45, 34, 0.15);
           transform: translateX(-50%);
-          box-sizing: border-box;
+          backdrop-filter: blur(12px);
         }
 
-        .search-icon {
-          color: #74828a;
+        .search-symbol {
+          flex-shrink: 0;
+          color: #6b796e;
           font-size: 25px;
           line-height: 1;
         }
 
-        .explore-search input {
+        .map-search input {
           width: 100%;
           min-width: 0;
           border: 0;
           outline: 0;
           background: transparent;
-          color: #27343b;
+          color: #263f32;
           font: inherit;
-          font-size: 13px;
+          font-size: 14px;
         }
 
-        .explore-search input::placeholder {
-          color: #7a858c;
+        .map-search input::placeholder {
+          color: #7c887f;
         }
 
-        .filter-button {
+        .map-search button {
           display: grid;
-          flex: 0 0 36px;
-          width: 36px;
-          height: 36px;
+          width: 40px;
+          height: 40px;
+          flex-shrink: 0;
           place-items: center;
           border: 0;
-          border-radius: 10px;
-          background: #f0f4f5;
-          color: #34454d;
-          font-size: 20px;
+          border-radius: 12px;
+          background: #edf2e8;
+          color: #345548;
+          font-size: 22px;
           cursor: pointer;
         }
 
-        .filter-button:disabled {
-          cursor: wait;
-          opacity: 0.6;
+        .map-search button:hover {
+          background: #dfe8d8;
         }
 
-        .map-action-buttons {
+        .map-search button:disabled {
+          opacity: 0.55;
+          cursor: wait;
+        }
+
+        .map-tools {
           position: absolute;
-          z-index: 450;
           right: 18px;
-          bottom: 112px;
+          bottom: calc(125px + env(safe-area-inset-bottom));
+          z-index: 1000;
           display: flex;
           flex-direction: column;
           gap: 10px;
         }
 
-        .radius-control {
+        .map-tool-button {
+          display: grid;
+          width: 46px;
+          height: 46px;
+          place-items: center;
+          border: 1px solid rgba(38, 63, 50, 0.1);
+          border-radius: 15px;
+          background: rgba(255, 255, 255, 0.97);
+          color: #345548;
+          box-shadow: 0 5px 18px rgba(27, 45, 34, 0.15);
+          font-size: 22px;
+          cursor: pointer;
+        }
+
+        .map-tool-button:hover {
+          background: #edf2e8;
+        }
+
+        .map-tool-button:disabled {
+          opacity: 0.6;
+          cursor: wait;
+        }
+
+        .radius-wrapper {
           position: relative;
         }
 
         .radius-popover {
           position: absolute;
-          right: 52px;
+          right: 56px;
           bottom: 0;
-          width: 235px;
-          padding: 15px;
-          border: 1px solid #e5e9eb;
-          border-radius: 16px;
-          background: white;
-          box-shadow: 0 12px 35px rgba(25, 40, 48, 0.18);
-          box-sizing: border-box;
+          width: 225px;
+          padding: 16px;
+          border: 1px solid #e4e9df;
+          border-radius: 17px;
+          background: #fff;
+          box-shadow: 0 12px 32px rgba(27, 45, 34, 0.18);
         }
 
-        .radius-heading {
+        .radius-title {
           display: flex;
-          justify-content: space-between;
           align-items: center;
+          justify-content: space-between;
           gap: 10px;
+          color: #263f32;
           font-size: 13px;
         }
 
-        .radius-heading span {
-          color: #7552ad;
+        .radius-title span {
+          color: #39786b;
           font-weight: 700;
         }
 
         .radius-options {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
-          margin: 13px 0;
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 7px;
+          margin: 14px 0;
         }
 
         .radius-option {
-          min-width: 48px;
-          padding: 8px 10px;
-          border: 1px solid #e0e6e8;
+          min-height: 35px;
+          border: 1px solid #e1e8de;
           border-radius: 9px;
           background: #fff;
-          color: #42515a;
-          cursor: pointer;
-        }
-
-        .radius-option.active {
-          border-color: #7958b4;
-          background: #f0eafb;
-          color: #64459a;
-          font-weight: 700;
-        }
-
-        .apply-radius-button {
-          width: 100%;
-          padding: 10px;
-          border: 0;
-          border-radius: 10px;
-          background: #7453ad;
-          color: white;
-          font-weight: 700;
-          cursor: pointer;
-        }
-
-        .apply-radius-button:disabled {
-          cursor: not-allowed;
-          opacity: 0.5;
-        }
-
-        .featured-events {
-          position: absolute;
-          z-index: 400;
-          top: 145px;
-          left: 22px;
-          display: grid;
-          width: min(555px, calc(100% - 80px));
-          gap: 12px;
-        }
-
-        .section-heading {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          padding: 0 2px;
-        }
-
-        .eyebrow {
-          margin: 0 0 4px;
-          color: #6d5a9d;
-          font-size: 10px;
-          font-weight: 800;
-          letter-spacing: 1.1px;
-        }
-
-        .section-heading h2 {
-          margin: 0;
-          color: #1e2a31;
-          font-size: 20px;
-          font-weight: 800;
-          letter-spacing: -0.5px;
-        }
-
-        .view-all-button {
-          padding: 9px 13px;
-          border: 1px solid rgba(40, 54, 63, 0.08);
-          border-radius: 10px;
-          background: rgba(255, 255, 255, 0.95);
-          color: #5e438f;
+          color: #526257;
           font-size: 12px;
-          font-weight: 700;
-          white-space: nowrap;
           cursor: pointer;
         }
 
-        .event-card-list {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 12px;
+        .radius-option-active {
+          border-color: #345548;
+          background: #345548;
+          color: #fff;
         }
 
-        .event-card {
-          min-width: 0;
-          padding: 15px;
-          border: 1px solid rgba(255, 255, 255, 0.8);
-          border-radius: 19px;
-          background: rgba(255, 255, 255, 0.92);
-          box-shadow: 0 10px 27px rgba(43, 65, 78, 0.14);
-          backdrop-filter: blur(12px);
-          transition:
-            transform 160ms ease,
-            box-shadow 160ms ease;
+        .apply-radius-button,
+        .primary-location-button {
+          width: 100%;
+          min-height: 42px;
+          border: 0;
+          border-radius: 11px;
+          background: #345548;
+          color: #fff;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
         }
 
-        .event-card.selected {
-          outline: 2px solid #8d6bc3;
-          box-shadow: 0 12px 30px rgba(87, 63, 129, 0.2);
+        .apply-radius-button:hover,
+        .primary-location-button:hover {
+          background: #263f32;
         }
 
-        .event-card-top {
+        .apply-radius-button:disabled,
+        .primary-location-button:disabled {
+          opacity: 0.6;
+          cursor: wait;
+        }
+
+        .map-location-label {
+          position: absolute;
+          top: 140px;
+          left: 50%;
+          z-index: 999;
           display: flex;
           align-items: center;
-          justify-content: space-between;
-          gap: 6px;
-        }
-
-        .event-category {
-          display: inline-block;
-          max-width: calc(100% - 28px);
+          gap: 7px;
+          max-width: calc(100% - 40px);
+          padding: 8px 12px;
           overflow: hidden;
-          padding: 5px 8px;
-          border-radius: 7px;
-          background: #f1eafb;
-          color: #70509f;
-          font-size: 10px;
-          font-weight: 700;
+          border: 1px solid rgba(38, 63, 50, 0.08);
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.93);
+          color: #526257;
+          font-size: 11px;
           text-overflow: ellipsis;
           white-space: nowrap;
+          transform: translateX(-50%);
+          box-shadow: 0 3px 12px rgba(27, 45, 34, 0.08);
         }
 
-        .bookmark-button {
-          display: grid;
-          flex: 0 0 27px;
-          width: 27px;
-          height: 27px;
-          place-items: center;
+        .map-location-label span:first-child {
+          color: #39786b;
+          font-size: 9px;
+        }
+
+        .location-prompt {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          z-index: 1001;
+          width: min(360px, calc(100% - 36px));
+          padding: 26px;
+          border: 1px solid rgba(38, 63, 50, 0.09);
+          border-radius: 23px;
+          background: rgba(255, 255, 255, 0.97);
+          box-shadow: 0 16px 45px rgba(27, 45, 34, 0.2);
+          text-align: center;
+          transform: translate(-50%, -42%);
+          backdrop-filter: blur(12px);
+        }
+
+        .dismiss-prompt {
+          position: absolute;
+          top: 10px;
+          right: 12px;
+          width: 32px;
+          height: 32px;
           border: 0;
-          border-radius: 8px;
-          background: transparent;
-          color: #637078;
+          border-radius: 50%;
+          background: #f1f4ed;
+          color: #526257;
           font-size: 22px;
           cursor: pointer;
         }
 
-        .event-card h3 {
-          margin: 10px 0 6px;
-          color: #1e2930;
-          font-size: 16px;
-          font-weight: 800;
-          line-height: 1.35;
-          overflow-wrap: anywhere;
-        }
-
-        .event-description {
-          display: -webkit-box;
-          min-height: 35px;
-          margin: 0 0 12px;
-          overflow: hidden;
-          color: #637078;
-          font-size: 12px;
-          line-height: 1.5;
-          overflow-wrap: anywhere;
-          -webkit-box-orient: vertical;
-          -webkit-line-clamp: 2;
-        }
-
-        .event-card-footer {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 8px;
-          padding-top: 10px;
-          border-top: 1px solid #edf0f1;
-        }
-
-        .event-card-footer > span {
-          min-width: 0;
-          color: #68767d;
-          font-size: 10px;
-          line-height: 1.4;
-        }
-
-        .event-view-button {
-          flex-shrink: 0;
-          padding: 8px 12px;
-          border: 0;
-          border-radius: 9px;
-          background: #7554ad;
-          color: white;
-          font-size: 11px;
-          font-weight: 700;
-          cursor: pointer;
-        }
-
-        .empty-events {
-          display: flex;
-          align-items: center;
-          gap: 13px;
-          padding: 18px;
-          border: 1px solid rgba(255, 255, 255, 0.8);
-          border-radius: 18px;
-          background: rgba(255, 255, 255, 0.93);
-          box-shadow: 0 10px 27px rgba(43, 65, 78, 0.12);
-          backdrop-filter: blur(12px);
-        }
-
-        .empty-events-icon {
+        .location-prompt-icon {
           display: grid;
-          flex: 0 0 40px;
-          width: 40px;
-          height: 40px;
+          width: 52px;
+          height: 52px;
+          margin: 0 auto 15px;
           place-items: center;
-          border-radius: 13px;
-          background: #f0eafb;
-          color: #7453ad;
-          font-size: 23px;
+          border-radius: 17px;
+          background: #e8efe2;
+          color: #345548;
+          font-size: 29px;
         }
 
-        .empty-events strong {
-          color: #26323a;
+        .location-prompt h2 {
+          margin: 0 0 9px;
+          color: #263f32;
+          font-size: 19px;
+          font-weight: 800;
+        }
+
+        .location-prompt p {
+          margin: 0 0 19px;
+          color: #69766b;
           font-size: 13px;
+          line-height: 1.65;
         }
 
-        .empty-events p {
-          margin: 5px 0 0;
-          color: #66757d;
-          font-size: 12px;
-          line-height: 1.5;
-        }
-
-        .status-message {
-          margin: 0;
-          padding: 10px 12px;
-          border-radius: 10px;
-          background: rgba(255, 255, 255, 0.95);
-          color: #536c5c;
-          font-size: 12px;
-          line-height: 1.5;
-        }
-
-        .error-message {
-          background: #fff0f0;
-          color: #a12b2b;
-        }
-
-        .location-label {
+        .map-status {
           position: absolute;
-          z-index: 300;
-          bottom: 105px;
-          left: 20px;
+          top: 195px;
+          left: 50%;
+          z-index: 1000;
           display: flex;
+          width: max-content;
+          max-width: calc(100% - 36px);
           align-items: center;
-          gap: 8px;
-          max-width: calc(100% - 105px);
-          padding: 9px 12px;
-          border: 1px solid rgba(255, 255, 255, 0.8);
-          border-radius: 999px;
-          background: rgba(255, 255, 255, 0.9);
-          color: #40515a;
-          font-size: 11px;
-          box-shadow: 0 4px 14px rgba(43, 65, 78, 0.1);
-          backdrop-filter: blur(10px);
+          gap: 12px;
+          padding: 10px 14px;
+          border: 1px solid #e0e8dc;
+          border-radius: 12px;
+          background: rgba(255, 255, 255, 0.97);
+          color: #345548;
+          font-size: 12px;
+          line-height: 1.5;
+          box-shadow: 0 4px 16px rgba(27, 45, 34, 0.1);
+          transform: translateX(-50%);
         }
 
-        .location-label span {
-          color: #7554ad;
-          font-size: 10px;
+        .map-status-error {
+          border-color: #f0d4d0;
+          color: #a33f35;
+        }
+
+        .map-status button {
+          flex-shrink: 0;
+          border: 0;
+          background: transparent;
+          color: inherit;
+          font-size: 18px;
+          cursor: pointer;
         }
 
         .map-attribution {
           position: absolute;
-          z-index: 300;
-          right: 10px;
-          bottom: 78px;
-          padding: 4px 7px;
+          right: 7px;
+          bottom: calc(104px + env(safe-area-inset-bottom));
+          z-index: 500;
+          padding: 3px 6px;
           border-radius: 5px;
-          background: rgba(255, 255, 255, 0.8);
-          color: #53616a;
+          background: rgba(255, 255, 255, 0.82);
+          color: #526257;
           font-size: 9px;
         }
 
         .bottom-navigation {
           position: absolute;
-          z-index: 500;
-          bottom: 15px;
+          bottom: max(12px, env(safe-area-inset-bottom));
           left: 50%;
+          z-index: 1100;
           display: grid;
-          width: min(440px, calc(100% - 28px));
+          width: min(505px, calc(100% - 28px));
           grid-template-columns: repeat(5, minmax(0, 1fr));
-          padding: 8px 5px;
-          border: 1px solid rgba(255, 255, 255, 0.85);
-          border-radius: 23px;
-          background: rgba(255, 255, 255, 0.96);
-          box-shadow: 0 8px 30px rgba(40, 57, 66, 0.17);
+          gap: 3px;
+          padding: 9px 10px 7px;
+          border: 1px solid rgba(38, 63, 50, 0.08);
+          border-radius: 25px;
+          background: rgba(255, 255, 255, 0.97);
+          box-shadow: 0 10px 35px rgba(27, 45, 34, 0.17);
           transform: translateX(-50%);
-          backdrop-filter: blur(18px);
+          backdrop-filter: blur(16px);
         }
 
         .nav-item {
           position: relative;
           display: flex;
           min-width: 0;
-          min-height: 55px;
+          min-height: 59px;
           flex-direction: column;
           align-items: center;
           justify-content: center;
           gap: 4px;
           border: 0;
-          border-radius: 14px;
+          border-radius: 16px;
           background: transparent;
-          color: #89949a;
+          color: #87918a;
           cursor: pointer;
         }
 
-        .nav-item.active {
-          color: #7654af;
-          background: #f4effb;
+        .nav-item:hover {
+          background: #f4f6f1;
+          color: #345548;
         }
 
-        .nav-item.active::before {
+        .nav-item-active {
+          background: #f1edf9;
+          color: #7657b5;
+        }
+
+        .nav-item-active::before {
           position: absolute;
-          top: -8px;
-          width: 25px;
+          top: -9px;
+          left: 50%;
+          width: 28px;
           height: 3px;
           border-radius: 999px;
-          background: #7958b5;
+          background: #7657b5;
           content: "";
+          transform: translateX(-50%);
         }
 
         .nav-icon {
@@ -1050,177 +859,82 @@ export default function ExplorePage() {
         }
 
         .nav-label {
-          font-size: 10px;
+          overflow: hidden;
+          max-width: 100%;
+          font-size: 11px;
           font-weight: 600;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
 
-        .explore-map-loading {
+        .map-loading {
           display: grid;
-          min-height: 100%;
+          width: 100%;
+          height: 100%;
+          min-height: 300px;
           place-items: center;
-          background: #dcebf3;
-          color: #4f6069;
+          background: #e9eee6;
+          color: #345548;
           font-size: 14px;
         }
 
-        @media (min-width: 1000px) {
-          .featured-events {
-            width: min(555px, calc(100% - 100px));
+        @media (max-width: 640px) {
+          .map-brand {
+            top: max(15px, env(safe-area-inset-top));
+            left: 15px;
+            font-size: 21px;
           }
 
-          .event-card {
-            padding: 17px;
-          }
-        }
-
-        @media (max-width: 650px) {
-          .explore-page,
-          .explore-map-area {
-            min-height: 100dvh;
-            height: 100dvh;
-          }
-
-          .explore-topbar {
-            top: 14px;
-            left: 13px;
-            right: 13px;
-            grid-template-columns: 40px 1fr 88px;
-            gap: 7px;
-          }
-
-          .floating-button {
-            width: 39px;
-            height: 39px;
-            border-radius: 12px;
-          }
-
-          .explore-logo {
-            font-size: 20px;
-          }
-
-          .profile-pill {
-            min-height: 39px;
-            gap: 6px;
-            padding-left: 10px;
-            font-size: 11px;
-          }
-
-          .profile-symbol {
-            width: 27px;
-            height: 27px;
-          }
-
-          .explore-search {
-            top: 68px;
-            width: calc(100% - 28px);
-          }
-
-          .featured-events {
-            top: 132px;
-            left: 13px;
-            width: calc(100% - 62px);
-            gap: 9px;
-          }
-
-          .section-heading h2 {
-            font-size: 17px;
-          }
-
-          .eyebrow {
-            font-size: 9px;
-          }
-
-          .event-card-list {
-            gap: 8px;
-          }
-
-          .event-card {
-            padding: 11px;
+          .map-search {
+            top: max(61px, calc(env(safe-area-inset-top) + 52px));
+            min-height: 49px;
             border-radius: 15px;
           }
 
-          .event-card h3 {
-            font-size: 14px;
-          }
-
-          .event-description {
-            font-size: 11px;
-          }
-
-          .event-card-footer {
-            align-items: flex-start;
-            flex-direction: column;
-          }
-
-          .event-view-button {
-            width: 100%;
-          }
-
-          .map-action-buttons {
+          .map-tools {
             right: 12px;
-            bottom: 100px;
+            bottom: calc(116px + env(safe-area-inset-bottom));
           }
 
-          .location-label {
-            bottom: 91px;
-            left: 12px;
+          .map-tool-button {
+            width: 43px;
+            height: 43px;
+          }
+
+          .map-location-label {
+            top: 121px;
+          }
+
+          .map-status {
+            top: 168px;
           }
 
           .map-attribution {
-            bottom: 76px;
+            bottom: calc(101px + env(safe-area-inset-bottom));
           }
 
           .bottom-navigation {
-            bottom: 10px;
-            width: calc(100% - 24px);
+            bottom: max(8px, env(safe-area-inset-bottom));
+            width: calc(100% - 20px);
+            padding: 8px 6px 5px;
+            border-radius: 21px;
           }
 
           .nav-item {
-            min-height: 52px;
+            min-height: 55px;
+            border-radius: 13px;
+          }
+
+          .nav-icon {
+            font-size: 20px;
           }
 
           .nav-label {
-            font-size: 9px;
-          }
-        }
-
-        @media (max-width: 380px) {
-          .featured-events {
-            width: calc(100% - 54px);
+            font-size: 10px;
           }
 
-          .event-card-list {
-            grid-template-columns: 1fr;
-            max-height: 245px;
-            overflow-y: auto;
-          }
-
-          .event-card {
-            padding: 10px;
-          }
-
-          .event-card h3 {
-            margin: 7px 0 4px;
-          }
-
-          .event-description {
-            min-height: auto;
-            margin-bottom: 8px;
-          }
-
-          .event-card-footer {
-            align-items: center;
-            flex-direction: row;
-          }
-
-          .event-view-button {
-            width: auto;
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .event-card {
-            transition: none;
+          .location-prompt {
+            padding: 23px 20px;
           }
         }
       `}</style>
