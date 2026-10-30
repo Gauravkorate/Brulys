@@ -276,9 +276,11 @@ export default function ExplorePage() {
             router.push(`/activity/${encodeURIComponent(id)}`)
           }
         />
-        <Link href="/" className="map-brand" aria-label="Brulys home">
-          BRULYS
-        </Link>
+        <div className="map-brand">
+          <Link href="/" aria-label="Brulys home">
+            BRULYS
+          </Link>
+        </div>
 
         <form className="map-search" onSubmit={searchPlace}>
           <span className="search-symbol" aria-hidden="true">
@@ -470,28 +472,34 @@ export default function ExplorePage() {
         }
 
         .map-brand {
-          position: absolute;
-          top: 18px;
-          left: 22px;
-          z-index: 2000;
+          position: absolute !important;
+          top: 20px !important;
+          left: 20px !important;
+          z-index: 2000 !important;
 
-          display: inline-flex;
-          align-items: center;
+          display: block !important;
+          visibility: visible !important;
+          opacity: 1 !important;
 
-          padding: 8px 12px;
+          padding: 10px 14px;
           border-radius: 12px;
+          background: #ffffff;
 
-          background: rgba(255, 255, 255, 0.92);
-          color: #263f32;
+          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+        }
 
+        .map-brand :global(a) {
+          display: block;
+          color: #263f32 !important;
           font-size: 25px;
           font-weight: 900;
           letter-spacing: 0.12em;
-          line-height: 1.2;
+          line-height: 1.3;
           text-decoration: none;
+        }
 
-          box-shadow: 0 3px 12px rgba(27, 45, 34, 0.12);
-          backdrop-filter: blur(8px);
+        .map-brand :global(a:hover) {
+          color: #39786b !important;
         }
 
         .map-brand:hover {
