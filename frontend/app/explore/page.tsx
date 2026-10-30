@@ -280,10 +280,6 @@ export default function ExplorePage() {
           BRULYS
         </Link>
 
-        {/* Brand only: no separate header bar or profile button. */}
-        <Link href="/" className="map-brand" aria-label="Brulys home">
-          BRULYS
-        </Link>
 
         <form className="map-search" onSubmit={searchPlace}>
           <span className="search-symbol" aria-hidden="true">
@@ -473,7 +469,6 @@ export default function ExplorePage() {
           min-height: 0;
           border-radius: 0;
         }
-
 
         .map-brand {
           position: absolute;
