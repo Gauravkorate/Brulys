@@ -473,8 +473,8 @@ export default function ExplorePage() {
 
         .map-brand {
           position: absolute !important;
-          top: 20px !important;
-          left: 20px !important;
+          top: 10px !important;
+          left: 60px !important;
           z-index: 2000 !important;
 
           display: block !important;
