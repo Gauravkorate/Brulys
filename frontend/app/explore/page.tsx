@@ -280,7 +280,6 @@ export default function ExplorePage() {
           BRULYS
         </Link>
 
-
         <form className="map-search" onSubmit={searchPlace}>
           <span className="search-symbol" aria-hidden="true">
             ⌕
@@ -472,18 +471,31 @@ export default function ExplorePage() {
 
         .map-brand {
           position: absolute;
-          top: max(20px, env(safe-area-inset-top));
-          left: 24px;
-          z-index: 1000;
+          top: 18px;
+          left: 22px;
+          z-index: 2000;
 
+          display: inline-flex;
+          align-items: center;
+
+          padding: 8px 12px;
+          border-radius: 12px;
+
+          background: rgba(255, 255, 255, 0.92);
           color: #263f32;
-          font-size: 27px;
+
+          font-size: 25px;
           font-weight: 900;
           letter-spacing: 0.12em;
+          line-height: 1.2;
           text-decoration: none;
 
-          /* Keep the logo readable over map tiles */
-          text-shadow: 0 1px 8px rgba(255, 255, 255, 0.9);
+          box-shadow: 0 3px 12px rgba(27, 45, 34, 0.12);
+          backdrop-filter: blur(8px);
+        }
+
+        .map-brand:hover {
+          background: #ffffff;
         }
 
         .map-search {
