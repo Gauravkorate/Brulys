@@ -459,6 +459,7 @@ export default function ExplorePage() {
           position: absolute;
           inset: 0;
           overflow: hidden;
+          
         }
 
         .map-canvas :global(.brulys-map) {
