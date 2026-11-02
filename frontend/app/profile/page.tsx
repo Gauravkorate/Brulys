@@ -120,6 +120,7 @@ export default function Profile() {
   const [photos, setPhotos] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [showPreview, setShowPreview] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
@@ -211,6 +212,11 @@ export default function Profile() {
 
     if (step !== 3) {
       nextStep();
+      return;
+    }
+
+    if (!showPreview) {
+      setShowPreview(true);
       return;
     }
 
@@ -345,11 +351,11 @@ export default function Profile() {
           </div>
 
           <progress
-  className="wizard-progress-accessible"
-  max={3}
-  value={step}
-  aria-label={`Profile setup step ${step} of 3`}
-/>
+            className="wizard-progress-accessible"
+            max={3}
+            value={step}
+            aria-label={`Profile setup step ${step} of 3`}
+          />
           <div className="wizard-progress" aria-hidden="true">
             {[1, 2, 3].map((number) => (
               <div
