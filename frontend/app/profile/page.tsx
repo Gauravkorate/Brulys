@@ -595,7 +595,11 @@ export default function Profile() {
               className="continue-button"
               disabled={loading}
             >
-              {loading ? "Creating profile..." : "Create Profile"}
+              {loading
+                ? "Saving Profile..."
+                : showPreview
+                  ? "Confirm & Continue"
+                  : "Preview Profile"}
               {!loading && <span aria-hidden="true"> →</span>}
             </button>
           )}
