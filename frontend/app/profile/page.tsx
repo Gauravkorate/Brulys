@@ -222,6 +222,8 @@ export default function Profile() {
 
     setLoading(true);
 
+    setLoading(true);
+
     try {
       // 1. Create the profile first.
       const res = await fetch(`${API_URL}/profile`, {
