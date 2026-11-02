@@ -335,6 +335,86 @@ export default function Profile() {
     );
   }
 
+  if (showPreview) {
+    return (
+      <main className="profile-page">
+        <header className="page-intro">
+          <p className="eyebrow">WELCOME TO BRULYS</p>
+          <h1>Review your profile</h1>
+          <p>Check your details before continuing.</p>
+        </header>
+
+        <section className="wizard-panel">
+          <h2>{form.name}</h2>
+          <p>{form.gender}</p>
+          <p>
+            {form.city}, {form.country}
+          </p>
+
+          <h3>About me</h3>
+          <p>{form.bio}</p>
+
+          {form.profession && <p>Profession: {form.profession}</p>}
+          {form.university && <p>University: {form.university}</p>}
+          {form.company && <p>Company: {form.company}</p>}
+
+          <h3>Languages</h3>
+          <p>{languages.join(", ")}</p>
+
+          <h3>Interests</h3>
+          <p>{interests.join(", ")}</p>
+
+          <h3>Looking for</h3>
+          <p>{lookingFor.join(", ")}</p>
+
+          <h3>My answers</h3>
+          {questions
+            .filter((item) => item.answer.trim())
+            .map((item) => (
+              <div key={item.question}>
+                <strong>{item.question}</strong>
+                <p>{item.answer}</p>
+              </div>
+            ))}
+
+          <div className="wizard-actions">
+            <button
+              type="button"
+              className="back-button"
+              onClick={() => setShowPreview(false)}
+              disabled={loading}
+            >
+              Edit Profile
+            </button>
+
+            <button
+              type="button"
+              className="continue-button"
+              disabled={loading}
+              onClick={() => {
+                const formElement = document.getElementById(
+                  "profile-confirm-form",
+                ) as HTMLFormElement | null;
+
+                formElement?.requestSubmit();
+              }}
+            >
+              {loading ? "Saving Profile..." : "Confirm & Continue"}
+            </button>
+          </div>
+
+          {message && <p role="status">{message}</p>}
+        </section>
+
+        <form
+          id="profile-confirm-form"
+          onSubmit={handleSubmit}
+          style={{ display: "none" }}
+        />
+      </main>
+    );
+  }
+
   return (
     <main className="profile-page">
       <header className="page-intro">
