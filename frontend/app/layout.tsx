@@ -1,14 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Geist } from "next/font/google";
 
 import "./globals.css";
 import "leaflet/dist/leaflet.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+import AppNavbar from "./components/AppNavbar";
 
 export const metadata: Metadata = {
   title: {
@@ -25,8 +20,11 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
-      <body className="min-h-full">{children}</body>
+    <html lang="en" className="h-full antialiased">
+      <body className="min-h-full">
+        <AppNavbar />
+        {children}
+      </body>
     </html>
   );
 }

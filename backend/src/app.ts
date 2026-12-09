@@ -1,6 +1,7 @@
 import "dotenv/config";
 
 import express from "express";
+import path from "node:path";
 import type { ErrorRequestHandler, Request } from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -151,6 +152,7 @@ app.use("/api", apiLimiter);
 app.use("/api/auth/login", loginLimiter);
 
 app.use("/api/signup/verify-otp", otpLimiter);
+app.use("/api/signup/resend-otp", otpLimiter);
 
 // Limit POST /api/signup without also counting OTP requests
 // against the signup-creation limit.
@@ -176,6 +178,9 @@ app.use(
     limit: "50kb",
   }),
 );
+
+// Serve uploaded profile photos.
+app.use("/uploads", express.static(path.resolve("uploads")));
 
 // Existing API routes — retained, not duplicated.
 app.use("/api/signup", signupRoutes);

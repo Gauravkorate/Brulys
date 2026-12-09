@@ -10,7 +10,7 @@ type NearbyActivitiesQuery = z.infer<
 >;
 
 export async function nearbyActivitiesController(
-  _req: Request,
+  req: Request,
   res: Response
 ) {
   const {
@@ -18,6 +18,7 @@ export async function nearbyActivitiesController(
     longitude,
     radiusKm,
     category,
+    timeframe,
   } = res.locals.validatedQuery as NearbyActivitiesQuery;
 
   try {
@@ -26,6 +27,8 @@ export async function nearbyActivitiesController(
       longitude,
       radiusKm,
       ...(category?.trim() ? { category: category.trim() } : {}),
+      timeframe,
+      ...(req.user?.id ? { viewerId: req.user.id } : {}),
     });
 
     return res.status(200).json({

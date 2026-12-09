@@ -82,3 +82,57 @@ export async function markAllNotificationsAsRead(userId: string) {
     updatedCount: result.count,
   };
 }
+
+type NotificationClient = Pick<
+  typeof prisma,
+  "notificationPreference" | "notification"
+>;
+
+export type CreateNotificationInput = {
+  userId: string;
+  category: "activity" | "message";
+  type: string;
+  title: string;
+  message: string;
+  activityId?: string | null;
+  joinRequestId?: string | null;
+};
+
+export async function createNotificationIfAllowed(
+  db: NotificationClient,
+  params: CreateNotificationInput,
+) {
+  const pref = await db.notificationPreference.findUnique({
+    where: { userId: params.userId },
+    select: {
+      enabled: true,
+      activityNotifications: true,
+      messageNotifications: true,
+    },
+  });
+
+  if (pref) {
+    if (!pref.enabled) {
+      return null;
+    }
+
+    if (params.category === "activity" && !pref.activityNotifications) {
+      return null;
+    }
+
+    if (params.category === "message" && !pref.messageNotifications) {
+      return null;
+    }
+  }
+
+  return db.notification.create({
+    data: {
+      userId: params.userId,
+      type: params.type,
+      title: params.title,
+      message: params.message,
+      activityId: params.activityId ?? null,
+      joinRequestId: params.joinRequestId ?? null,
+    },
+  });
+}

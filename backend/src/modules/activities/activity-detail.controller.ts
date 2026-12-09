@@ -35,7 +35,11 @@ export async function getActivityDetailsController(
         : "Unable to load activity";
 
     const status =
-      message === "Activity not found" ? 404 : 500;
+      message === "Activity not found"
+        ? 404
+        : message === "Activity is unavailable"
+          ? 403
+          : 500;
 
     return res.status(status).json({
       message,

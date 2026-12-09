@@ -1,7 +1,11 @@
 
 import { Router } from "express";
 
-import { createActivityController } from "./activity.controller.js";
+import {
+  cancelActivityController,
+  createActivityController,
+  getMyPlansController,
+} from "./activity.controller.js";
 import { nearbyActivitiesController } from "./nearby-activities.controller.js";
 import {
   getActivityRequestsController,
@@ -12,7 +16,7 @@ import {
 import { getHostDashboardController } from "./host-dashboard.controller.js";
 import { getActivityDetailsController } from "./activity-detail.controller.js";
 
-import { requireAuth } from "../middleware/auth.js";
+import { optionalAuth, requireAuth } from "../middleware/auth.js";
 import {
   validateBody,
   validateParams,
@@ -24,6 +28,8 @@ import {
   activityCreateBodySchema,
   activityIdParamsSchema,
   activityRequestParamsSchema,
+  joinActivityBodySchema,
+  reviewRequestBodySchema,
 } from "../validation/activity.schemas.js";
 
 const router = Router();
@@ -36,11 +42,22 @@ router.post(
   createActivityController,
 );
 
-// Find nearby activities.
+// Find nearby activities (uses optionalAuth so blocked hosts can be filtered for signed-in users).
 router.get(
   "/nearby",
+  optionalAuth,
   validateQuery(nearbyActivitiesQuerySchema),
   nearbyActivitiesController,
+);
+
+// View activities the current user has requested to join.
+router.get("/my-plans", requireAuth, getMyPlansController);
+
+// View the host dashboard.
+router.get(
+  "/host-dashboard",
+  requireAuth,
+  getHostDashboardController,
 );
 
 // Withdraw the current user's join request.
@@ -51,11 +68,12 @@ router.delete(
   withdrawJoinRequestController,
 );
 
-// View the host dashboard.
-router.get(
-  "/host-dashboard",
+// Cancel a hosted activity.
+router.patch(
+  "/:activityId/cancel",
   requireAuth,
-  getHostDashboardController,
+  validateParams(activityIdParamsSchema),
+  cancelActivityController,
 );
 
 // Request to join an activity.
@@ -63,6 +81,7 @@ router.post(
   "/:activityId/join",
   requireAuth,
   validateParams(activityIdParamsSchema),
+  validateBody(joinActivityBodySchema),
   joinActivityController,
 );
 
@@ -79,6 +98,7 @@ router.patch(
   "/:activityId/requests/:requestId",
   requireAuth,
   validateParams(activityRequestParamsSchema),
+  validateBody(reviewRequestBodySchema),
   reviewActivityRequestController,
 );
 

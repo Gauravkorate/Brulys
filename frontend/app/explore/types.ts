@@ -19,6 +19,7 @@ export type NearbyActivity = {
   distanceKm: number;
   hostName: string;
   joinRequestCount: number;
+  acceptedCount?: number;
 
   // Optional fields if returned by the nearby-activities API.
   venueName?: string | null;

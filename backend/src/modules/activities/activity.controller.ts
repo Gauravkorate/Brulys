@@ -1,7 +1,9 @@
 
 import type { Request, Response } from "express";
 import {
+  cancelActivity,
   createActivity,
+  getMyPlans,
   type CreateActivityInput,
 } from "./activity.service.js";
 
@@ -26,7 +28,7 @@ function isValidCapacity(value: unknown): value is number {
   return (
     typeof value === "number" &&
     Number.isInteger(value) &&
-    value >= 1 &&
+    value >= 2 &&
     value <= 100
   );
 }
@@ -101,7 +103,7 @@ export async function createActivityController(
 
   if (!isValidCapacity(capacity)) {
     return res.status(400).json({
-      message: "Capacity must be a whole number between 1 and 100",
+      message: "Capacity must be a whole number between 2 and 100",
     });
   }
 
@@ -165,5 +167,66 @@ export async function createActivityController(
     const status = getCreateActivityErrorStatus(message);
 
     return res.status(status).json({ message });
+  }
+}
+
+export async function cancelActivityController(req: Request, res: Response) {
+  const hostId = req.user?.id;
+  const activityId = req.params.activityId;
+
+  if (!hostId) {
+    return res.status(401).json({
+      message: "Authentication required",
+    });
+  }
+
+  if (typeof activityId !== "string" || !activityId.trim()) {
+    return res.status(400).json({
+      message: "Valid activity ID is required",
+    });
+  }
+
+  try {
+    const activity = await cancelActivity(activityId, hostId);
+    return res.status(200).json({
+      message: "Activity cancelled successfully",
+      activity,
+    });
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Unable to cancel activity";
+    const status =
+      message === "Activity not found"
+        ? 404
+        : message.includes("Only the host")
+          ? 403
+          : message.includes("already cancelled")
+            ? 409
+            : 400;
+
+    return res.status(status).json({ message });
+  }
+}
+
+export async function getMyPlansController(req: Request, res: Response) {
+  const userId = req.user?.id;
+
+  if (!userId) {
+    return res.status(401).json({
+      message: "Authentication required",
+    });
+  }
+
+  try {
+    const plans = await getMyPlans(userId);
+    return res.status(200).json({
+      count: plans.length,
+      plans,
+    });
+  } catch (error: unknown) {
+    console.error("My plans error:", error);
+    return res.status(500).json({
+      message: "Unable to load your plans",
+    });
   }
 }

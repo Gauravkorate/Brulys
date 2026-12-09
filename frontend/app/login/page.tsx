@@ -4,10 +4,7 @@ import { useState } from "react";
 import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-
-const API =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
-  "http://localhost:5000";
+import { API_URL } from "../lib/api";
 
 const inputStyle: CSSProperties = {
   width: "100%",
@@ -46,7 +43,7 @@ export default function LoginPage() {
     setMessage("");
 
     try {
-      const response = await fetch(`${API}/api/auth/login`, {
+      const response = await fetch(`${API_URL}/api/auth/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -65,7 +62,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/explore");
+      router.push(data.user?.hasProfile === false ? "/profile" : "/explore");
     } catch {
       setMessage("Unable to connect to the server. Please try again.");
     } finally {

@@ -38,6 +38,7 @@ export async function getActivityDetails(
       latitude: true,
       longitude: true,
       venueName: true,
+      venueAddress: true,
       status: true,
 
       host: {
@@ -102,6 +103,22 @@ export async function getActivityDetails(
     throw new Error("Activity not found");
   }
 
+  if (userId && userId !== activity.host.id) {
+    const block = await prisma.userBlock.findFirst({
+      where: {
+        OR: [
+          { blockerId: userId, blockedId: activity.host.id },
+          { blockerId: activity.host.id, blockedId: userId },
+        ],
+      },
+      select: { id: true },
+    });
+
+    if (block) {
+      throw new Error("Activity is unavailable");
+    }
+  }
+
   const acceptedCount = activity.joinRequests.length;
 
   const availableSpots = Math.max(
@@ -125,6 +142,9 @@ export async function getActivityDetails(
     requestStatus = request?.status ?? null;
   }
 
+  const isHost = Boolean(userId && userId === activity.host.id);
+  const canSeeExactLocation = isHost || requestStatus === "ACCEPTED";
+
   return {
     id: activity.id,
     title: activity.title,
@@ -138,11 +158,18 @@ export async function getActivityDetails(
     city: activity.city,
     country: activity.country,
 
-    // Expose approximate coordinates only.
-    latitude: Number(activity.latitude.toFixed(3)),
-    longitude: Number(activity.longitude.toFixed(3)),
+    // Expose exact coordinates and address only to the host or accepted participants.
+    latitude: canSeeExactLocation
+      ? activity.latitude
+      : Number(activity.latitude.toFixed(3)),
+    longitude: canSeeExactLocation
+      ? activity.longitude
+      : Number(activity.longitude.toFixed(3)),
 
     venueName: activity.venueName,
+    venueAddress: canSeeExactLocation ? activity.venueAddress : null,
+    canSeeExactLocation,
+    isHost,
     status: activity.status,
 
     host: {

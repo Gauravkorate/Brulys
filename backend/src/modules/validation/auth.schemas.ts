@@ -51,6 +51,14 @@ export const verifyOtpBodySchema = z.object({
     .regex(/^\d{6}$/, "OTP must contain exactly 6 digits"),
 });
 
+export const resendOtpBodySchema = z.object({
+  userId: z
+    .string()
+    .trim()
+    .min(1, "User ID is required")
+    .max(128, "Invalid user ID"),
+});
+
 export const loginBodySchema = z.object({
   email: emailSchema,
 

@@ -2,6 +2,7 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "../../lib/prisma.js";
+import { sendSignupOtpEmail } from "../../lib/mailer.js";
 
 function isAdult(dateOfBirth: Date): boolean {
   const today = new Date();
@@ -60,6 +61,7 @@ export async function createSignup(data: {
           email,
           passwordHash,
           dateOfBirth,
+          adultConfirmed: true,
         },
       });
 
@@ -74,13 +76,27 @@ export async function createSignup(data: {
       return createdUser;
     });
 
-    if (process.env.NODE_ENV !== "production") {
-      console.info(`[DEV ONLY] OTP for ${user.email}: ${otp}`);
+    let delivery;
+    try {
+      delivery = await sendSignupOtpEmail({
+        to: user.email,
+        otp,
+        expiresInMinutes: 5,
+      });
+    } catch (mailError) {
+      await prisma.user.delete({ where: { id: user.id } }).catch(() => undefined);
+      console.error("Signup OTP email error:", mailError);
+      throw new Error(
+        "Unable to send verification email right now. Please try again.",
+      );
     }
 
     return {
-      message: "Signup successful. Verify OTP.",
+      message: delivery.delivered
+        ? "Signup successful. We sent a 6-digit verification code to your email."
+        : "Signup successful. Verify OTP (check server logs in dev mode).",
       userId: user.id,
+      delivery: delivery.mode,
     };
   } catch (error) {
     // Prisma unique-constraint violation.
@@ -95,4 +111,67 @@ export async function createSignup(data: {
 
     throw error;
   }
+}
+
+export async function resendOtp(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      status: true,
+    },
+  });
+
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  if (user.status !== "PENDING_VERIFICATION") {
+    throw new Error("Account is already verified");
+  }
+
+  const otp = crypto.randomInt(100000, 1000000).toString();
+  const codeHash = await bcrypt.hash(otp, 10);
+  const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+
+  await prisma.$transaction([
+    prisma.otpVerification.updateMany({
+      where: {
+        userId: user.id,
+        consumedAt: null,
+      },
+      data: {
+        consumedAt: new Date(),
+      },
+    }),
+    prisma.otpVerification.create({
+      data: {
+        userId: user.id,
+        codeHash,
+        expiresAt,
+      },
+    }),
+  ]);
+
+  let delivery;
+  try {
+    delivery = await sendSignupOtpEmail({
+      to: user.email,
+      otp,
+      expiresInMinutes: 5,
+    });
+  } catch (mailError) {
+    console.error("Resend OTP email error:", mailError);
+    throw new Error(
+      "Unable to send verification email right now. Please try again.",
+    );
+  }
+
+  return {
+    message: delivery.delivered
+      ? "A new verification code has been sent to your email."
+      : "A new verification code has been generated (check server logs in dev mode).",
+    delivery: delivery.mode,
+  };
 }

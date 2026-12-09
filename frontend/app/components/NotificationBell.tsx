@@ -1,13 +1,9 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-
-const API =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
-  "http://localhost:5000";
+import { API_URL } from "../lib/api";
 
 export default function NotificationBell() {
   const [unreadCount, setUnreadCount] = useState(0);
@@ -18,7 +14,7 @@ export default function NotificationBell() {
 
     async function refreshUnreadCount() {
       try {
-        const response = await fetch(`${API}/api/notifications`, {
+        const response = await fetch(`${API_URL}/api/notifications`, {
           credentials: "include",
           cache: "no-store",
         });
@@ -37,9 +33,7 @@ export default function NotificationBell() {
 
         if (!cancelled) {
           setUnreadCount(
-            typeof data.unreadCount === "number"
-              ? data.unreadCount
-              : 0,
+            typeof data.unreadCount === "number" ? data.unreadCount : 0,
           );
         }
       } catch {
@@ -67,37 +61,55 @@ export default function NotificationBell() {
           ? `Notifications, ${unreadCount} unread`
           : "Notifications"
       }
+      title="Notifications"
       style={{
         position: "relative",
         display: "inline-flex",
         alignItems: "center",
-        gap: 7,
-        padding: "9px 12px",
-        borderRadius: 10,
+        justifyContent: "center",
+        width: 38,
+        height: 38,
+        borderRadius: 12,
+        border: "1px solid #d9e2d6",
+        background: "#edf2e8",
+        color: "#263f32",
         textDecoration: "none",
-        color: "#4c1d95",
-        background: "#f5f0ff",
-        fontWeight: 600,
-        whiteSpace: "nowrap",
+        flexShrink: 0,
       }}
     >
-      <span aria-hidden="true">🔔</span>
-      <span>Notifications</span>
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+      </svg>
 
       {unreadCount > 0 && (
         <span
           style={{
-            minWidth: 20,
-            height: 20,
+            position: "absolute",
+            top: -5,
+            right: -5,
+            minWidth: 18,
+            height: 18,
             borderRadius: 999,
             padding: "0 5px",
             background: "#dc2626",
-            color: "white",
+            color: "#ffffff",
             display: "inline-flex",
             justifyContent: "center",
             alignItems: "center",
-            fontSize: 11,
+            fontSize: 10,
             fontWeight: 700,
+            border: "2px solid #ffffff",
           }}
         >
           {unreadCount > 99 ? "99+" : unreadCount}

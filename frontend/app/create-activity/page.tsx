@@ -3,7 +3,19 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-const API = "http://localhost:5000";
+import { API_URL } from "../lib/api";
+
+const CATEGORY_SUGGESTIONS = [
+  "Movie",
+  "Dinner",
+  "Drive",
+  "Football",
+  "Coffee",
+  "Hiking",
+  "Nightlife",
+  "Sports",
+];
+
 const ActivityLocationPicker = dynamic(
   () => import("./ActivityLocationPicker"),
   {
@@ -92,16 +104,16 @@ export default function CreateActivityPage() {
 
     if (
       !Number.isInteger(capacityNumber) ||
-      capacityNumber < 1 ||
+      capacityNumber < 2 ||
       capacityNumber > 100
     ) {
-      setMessage("Capacity must be between 1 and 100.");
+      setMessage("Capacity must be between 2 and 100 (including you).");
       setCreating(false);
       return;
     }
 
     try {
-      const response = await fetch(`${API}/api/activities`, {
+      const response = await fetch(`${API_URL}/api/activities`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -206,10 +218,47 @@ export default function CreateActivityPage() {
             type="text"
             value={category}
             onChange={(event) => setCategory(event.target.value)}
-            placeholder="e.g. Football, Clubbing, Dinner, Hiking..."
+            placeholder="e.g. Movie, Dinner, Drive, Football, Coffee..."
             required
             style={inputStyle}
           />
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 8,
+              marginTop: 8,
+            }}
+          >
+            {CATEGORY_SUGGESTIONS.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setCategory(item)}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 999,
+                  border:
+                    category.toLowerCase() === item.toLowerCase()
+                      ? "1px solid #345548"
+                      : "1px solid #d1d5db",
+                  background:
+                    category.toLowerCase() === item.toLowerCase()
+                      ? "#345548"
+                      : "#ffffff",
+                  color:
+                    category.toLowerCase() === item.toLowerCase()
+                      ? "#ffffff"
+                      : "#374151",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
         </label>
 
         <label style={{ display: "block" }}>
@@ -234,10 +283,10 @@ export default function CreateActivityPage() {
         </label>
 
         <label style={{ display: "block" }}>
-          <span>Maximum participants</span>
+          <span>Maximum participants (min 2, includes you)</span>
           <input
             type="number"
-            min="1"
+            min="2"
             max="100"
             value={capacity}
             onChange={(event) => setCapacity(event.target.value)}
@@ -293,7 +342,9 @@ export default function CreateActivityPage() {
             <textarea
               value={venueAddress}
               onChange={(event) => setVenueAddress(event.target.value)}
-              // Keep your remaining existing properties here
+              placeholder="Exact meetup address (only shared with accepted participants)"
+              rows={3}
+              style={inputStyle}
             />
           </label>
 

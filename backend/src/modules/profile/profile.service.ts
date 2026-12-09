@@ -119,3 +119,120 @@ export async function createProfile(userId: string, data: CreateProfileInput) {
     },
   });
 }
+
+function calculateAge(dateOfBirth: Date): number {
+  const today = new Date();
+  let age = today.getUTCFullYear() - dateOfBirth.getUTCFullYear();
+  const birthdayNotReached =
+    today.getUTCMonth() < dateOfBirth.getUTCMonth() ||
+    (today.getUTCMonth() === dateOfBirth.getUTCMonth() &&
+      today.getUTCDate() < dateOfBirth.getUTCDate());
+  if (birthdayNotReached) {
+    age--;
+  }
+  return age;
+}
+
+export async function getMyProfile(userId: string) {
+  const [profile, user, hostedCount, connectionsCount] = await Promise.all([
+    prisma.profile.findUnique({
+      where: { userId },
+      include: {
+        photos: {
+          orderBy: [{ isPrimary: "desc" }, { position: "asc" }],
+        },
+        questions: {
+          orderBy: { position: "asc" },
+        },
+      },
+    }),
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, dateOfBirth: true },
+    }),
+    prisma.activity.count({
+      where: { hostId: userId },
+    }),
+    prisma.connection.count({
+      where: { OR: [{ userAId: userId }, { userBId: userId }] },
+    }),
+  ]);
+
+  return {
+    profile,
+    meta: user
+      ? {
+          email: user.email,
+          age: calculateAge(user.dateOfBirth),
+          hostedCount,
+          connectionsCount,
+        }
+      : null,
+  };
+}
+
+export type UpdateProfileInput = Partial<CreateProfileInput>;
+
+export async function updateMyProfile(userId: string, data: UpdateProfileInput) {
+  const existing = await prisma.profile.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+
+  if (!existing) {
+    throw new Error("Profile not found");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    if (data.questions !== undefined) {
+      await tx.profileQuestionAnswer.deleteMany({
+        where: { profileId: existing.id },
+      });
+    }
+
+    return tx.profile.update({
+      where: { userId },
+      data: {
+        ...(data.name !== undefined ? { name: data.name.trim() } : {}),
+        ...(data.gender !== undefined ? { gender: data.gender.trim() } : {}),
+        ...(data.sexualOrientation !== undefined
+          ? { sexualOrientation: data.sexualOrientation.trim() || null }
+          : {}),
+        ...(data.bio !== undefined ? { bio: data.bio.trim() } : {}),
+        ...(data.city !== undefined ? { city: data.city.trim() } : {}),
+        ...(data.country !== undefined ? { country: data.country.trim() } : {}),
+        ...(data.profession !== undefined
+          ? { profession: data.profession.trim() || null }
+          : {}),
+        ...(data.university !== undefined
+          ? { university: data.university.trim() || null }
+          : {}),
+        ...(data.company !== undefined
+          ? { company: data.company.trim() || null }
+          : {}),
+        ...(data.languages !== undefined ? { languages: data.languages } : {}),
+        ...(data.interests !== undefined ? { interests: data.interests } : {}),
+        ...(data.lookingFor !== undefined ? { lookingFor: data.lookingFor } : {}),
+        ...(data.questions !== undefined
+          ? {
+              questions: {
+                create: data.questions.map((item, index) => ({
+                  question: item.question.trim(),
+                  answer: item.answer.trim(),
+                  position: index,
+                })),
+              },
+            }
+          : {}),
+      },
+      include: {
+        photos: {
+          orderBy: [{ isPrimary: "desc" }, { position: "asc" }],
+        },
+        questions: {
+          orderBy: { position: "asc" },
+        },
+      },
+    });
+  });
+}

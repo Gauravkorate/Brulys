@@ -1,4 +1,5 @@
 import { prisma } from "../../lib/prisma.js";
+import { createNotificationIfAllowed } from "../notifications/notifications.service.js";
 
 const ACTIVE_STATUS = "ACTIVE";
 const PENDING_STATUS = "PENDING";
@@ -101,15 +102,14 @@ export async function requestToJoinActivity(
     });
   }
 
-  await prisma.notification.create({
-    data: {
-      userId: activity.hostId,
-      type: "JOIN_REQUEST",
-      title: "New join request",
-      message: `Someone has requested to join "${activity.title}".`,
-      activityId: activity.id,
-      joinRequestId: joinRequest.id,
-    },
+  await createNotificationIfAllowed(prisma, {
+    userId: activity.hostId,
+    category: "activity",
+    type: "JOIN_REQUEST",
+    title: "New join request",
+    message: `Someone has requested to join "${activity.title}".`,
+    activityId: activity.id,
+    joinRequestId: joinRequest.id,
   });
 
   return joinRequest;
@@ -167,6 +167,8 @@ export async function reviewActivityRequest(
   decision: "ACCEPTED" | "DECLINED",
 ) {
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Activity" WHERE id = ${activityId} FOR UPDATE`;
+
     const activity = await tx.activity.findUnique({
       where: { id: activityId },
     });
@@ -240,6 +242,8 @@ export async function reviewActivityRequest(
       if (acceptedCount >= currentActivity.capacity - 1) {
         throw new Error("Activity is full");
       }
+
+      return acceptedCount;
     }
 
     async function createConnection() {
@@ -275,24 +279,34 @@ export async function reviewActivityRequest(
     async function createDecisionNotification() {
       const details = getDecisionDetails(decision);
 
-      await tx.notification.create({
-        data: {
-          userId: currentRequest.requesterId,
-          type: details.type,
-          title: details.title,
-          message: `Your request to join "${currentActivity.title}" ${details.messageSuffix}`,
-          activityId: currentActivity.id,
-          joinRequestId: currentRequest.id,
-        },
+      await createNotificationIfAllowed(tx, {
+        userId: currentRequest.requesterId,
+        category: "activity",
+        type: details.type,
+        title: details.title,
+        message: `Your request to join "${currentActivity.title}" ${details.messageSuffix}`,
+        activityId: currentActivity.id,
+        joinRequestId: currentRequest.id,
       });
     }
 
-    await validateAcceptance();
+    const previousAcceptedCount = await validateAcceptance();
 
     const updatedRequest = await tx.activityJoinRequest.update({
       where: { id: request.id },
       data: { status: decision },
     });
+
+    if (
+      isAccepted &&
+      typeof previousAcceptedCount === "number" &&
+      previousAcceptedCount + 1 >= currentActivity.capacity - 1
+    ) {
+      await tx.activity.update({
+        where: { id: currentActivity.id },
+        data: { status: "FULL" },
+      });
+    }
 
     await createConnection();
     await createDecisionNotification();

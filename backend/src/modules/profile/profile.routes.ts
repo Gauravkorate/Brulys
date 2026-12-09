@@ -2,9 +2,16 @@ import { Router } from "express";
 
 import { requireAuth } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
-import { profileCreateBodySchema } from "../validation/profile-create.schemas.js";
+import {
+  profileCreateBodySchema,
+  profileUpdateBodySchema,
+} from "../validation/profile-create.schemas.js";
 
-import { createProfileController } from "./profile.controller.js";
+import {
+  createProfileController,
+  getMyProfileController,
+  updateMyProfileController,
+} from "./profile.controller.js";
 
 import {
   getProfileLocation,
@@ -22,6 +29,15 @@ import {
 } from "../validation/profile.schemas.js";
 
 const router = Router();
+
+router.get("/me", requireAuth, getMyProfileController);
+
+router.patch(
+  "/me",
+  requireAuth,
+  validateBody(profileUpdateBodySchema),
+  updateMyProfileController,
+);
 
 router.post(
   "/",

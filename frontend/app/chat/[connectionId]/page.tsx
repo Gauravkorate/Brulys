@@ -109,6 +109,7 @@ export default function ChatPage() {
 
     let cancelled = false;
     let firstLoad = true;
+    let intervalId = 0;
 
     async function loadMessages() {
       try {
@@ -123,6 +124,13 @@ export default function ChatPage() {
         const data = await response.json();
 
         if (!response.ok) {
+          if (
+            response.status === 401 ||
+            response.status === 403 ||
+            response.status === 404
+          ) {
+            window.clearInterval(intervalId);
+          }
           throw new Error(data.message || "Unable to load messages");
         }
 
@@ -151,7 +159,7 @@ export default function ChatPage() {
 
     void loadMessages();
 
-    const intervalId = window.setInterval(() => {
+    intervalId = window.setInterval(() => {
       void loadMessages();
     }, 4000);
 

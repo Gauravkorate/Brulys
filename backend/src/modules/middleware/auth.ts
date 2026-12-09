@@ -56,3 +56,21 @@ export async function requireAuth(
 export function getSessionToken(req: Request) {
   return getCookie(req, SESSION_COOKIE);
 }
+
+export async function optionalAuth(
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+) {
+  try {
+    const sessionToken = getCookie(req, SESSION_COOKIE);
+
+    if (sessionToken) {
+      req.user = await getAuthenticatedUser(sessionToken);
+    }
+  } catch {
+    // Unauthenticated or expired session; continue as guest.
+  }
+
+  next();
+}

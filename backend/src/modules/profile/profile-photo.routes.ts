@@ -1,5 +1,7 @@
 
 import { randomBytes } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { Router } from "express";
 import multer from "multer";
 
@@ -10,6 +12,8 @@ const router = Router();
 
 const MAX_PHOTOS = 5;
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const uploadDir = path.resolve("uploads/profile");
+fs.mkdirSync(uploadDir, { recursive: true });
 
 const allowedImageTypes: Record<string, string> = {
   "image/jpeg": ".jpg",
@@ -18,7 +22,7 @@ const allowedImageTypes: Record<string, string> = {
 };
 
 const storage = multer.diskStorage({
-  destination: "uploads/profile",
+  destination: uploadDir,
 
   filename: (_req, file, callback) => {
     const extension = allowedImageTypes[file.mimetype];

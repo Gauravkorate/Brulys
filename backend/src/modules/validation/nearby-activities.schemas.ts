@@ -32,4 +32,8 @@ export const nearbyActivitiesQuerySchema = z.object({
     .trim()
     .max(80, "Category is too long")
     .optional(),
+  timeframe: z
+    .enum(["all", "today", "tomorrow", "weekend"])
+    .optional()
+    .transform((value) => value ?? "all"),
 });

@@ -36,7 +36,7 @@ function handleSafetyError(error: unknown, res: Response) {
 
 export async function blockUserController(req: Request, res: Response) {
   try {
-    const result = await blockUser(req.user!.id, req.body.blockedUserId);
+    const result = await blockUser(req.user!.id, req.params.userId as string);
 
     return res.status(201).json(result);
   } catch (error: unknown) {
@@ -56,9 +56,12 @@ export async function unblockUserController(req: Request, res: Response) {
 
 export async function getBlockedUsersController(req: Request, res: Response) {
   try {
-    const result = await getBlockedUsers(req.user!.id);
+    const users = await getBlockedUsers(req.user!.id);
 
-    return res.json(result);
+    return res.json({
+      count: users.length,
+      users,
+    });
   } catch (error: unknown) {
     const message =
       error instanceof Error ? error.message : "Failed to fetch blocked users";

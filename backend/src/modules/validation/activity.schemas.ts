@@ -48,7 +48,7 @@ export const activityCreateBodySchema = z
     capacity: z
       .number()
       .int("Capacity must be a whole number")
-      .min(1, "Capacity must be at least 1")
+      .min(2, "Capacity must be at least 2 (including the host)")
       .max(100, "Capacity cannot exceed 100"),
 
     city: requiredText(120, "City"),
@@ -87,4 +87,16 @@ export const activityIdParamsSchema = z.object({
 export const activityRequestParamsSchema = z.object({
   activityId: idSchema,
   requestId: idSchema,
+});
+
+export const joinActivityBodySchema = z.object({
+  message: z
+    .string()
+    .trim()
+    .max(500, "Message cannot exceed 500 characters")
+    .optional(),
+});
+
+export const reviewRequestBodySchema = z.object({
+  status: z.enum(["ACCEPTED", "DECLINED"]),
 });

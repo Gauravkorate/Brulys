@@ -1,6 +1,13 @@
 "use client";
 
-import { MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet";
+import { useEffect } from "react";
+import {
+  MapContainer,
+  Marker,
+  TileLayer,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
 import L from "leaflet";
 
 type ActivityLocationPickerProps = {
@@ -9,13 +16,37 @@ type ActivityLocationPickerProps = {
   readonly onLocationChange: (latitude: number, longitude: number) => void;
 };
 
-const markerIcon = L.icon({
-  iconUrl: "/leaflet/marker-icon.png",
-  iconRetinaUrl: "/leaflet/marker-icon-2x.png",
-  shadowUrl: "/leaflet/marker-shadow.png",
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
+const markerIcon = L.divIcon({
+  className: "brulys-picker-pin",
+  html: `<div style="width:28px;height:28px;border-radius:50% 50% 50% 4px;background:#345548;border:3px solid #ffffff;box-shadow:0 4px 12px rgba(0,0,0,0.3);transform:rotate(-45deg);"></div>`,
+  iconSize: [28, 34],
+  iconAnchor: [14, 32],
 });
+
+function MapRecenter({
+  latitude,
+  longitude,
+}: {
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (
+      latitude !== null &&
+      longitude !== null &&
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude)
+    ) {
+      map.setView([latitude, longitude], Math.max(map.getZoom(), 14), {
+        animate: true,
+      });
+    }
+  }, [map, latitude, longitude]);
+
+  return null;
+}
 
 function LocationMarker({
   latitude,
@@ -53,7 +84,7 @@ export default function ActivityLocationPicker({
 
       <MapContainer
         center={center}
-        zoom={5}
+        zoom={latitude !== null && longitude !== null ? 14 : 5}
         style={{
           width: "100%",
           height: "350px",
@@ -65,6 +96,8 @@ export default function ActivityLocationPicker({
           attribution="&copy; OpenStreetMap contributors"
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+
+        <MapRecenter latitude={latitude} longitude={longitude} />
 
         <LocationMarker
           latitude={latitude}

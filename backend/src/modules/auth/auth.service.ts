@@ -29,6 +29,11 @@ export async function loginUser(email: string, password: string) {
     where: {
       email: email.trim().toLowerCase(),
     },
+    include: {
+      profile: {
+        select: { id: true },
+      },
+    },
   });
 
   if (!user) {
@@ -53,6 +58,7 @@ export async function loginUser(email: string, password: string) {
       id: user.id,
       email: user.email,
       status: user.status,
+      hasProfile: Boolean(user.profile),
     },
   };
 }

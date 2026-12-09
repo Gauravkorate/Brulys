@@ -86,16 +86,17 @@ export async function getActivityRequestsController(
   res: Response,
 ) {
   const activityId = req.params.activityId;
-  const hostId = req.query.hostId;
+  const hostId = req.user?.id;
 
-  if (
-    typeof activityId !== "string" ||
-    !activityId.trim() ||
-    typeof hostId !== "string" ||
-    !hostId.trim()
-  ) {
+  if (!hostId) {
+    return res.status(401).json({
+      message: "Authentication required",
+    });
+  }
+
+  if (typeof activityId !== "string" || !activityId.trim()) {
     return res.status(400).json({
-      message: "Activity ID and host ID are required",
+      message: "Valid activity ID is required",
     });
   }
 

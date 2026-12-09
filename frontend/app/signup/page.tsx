@@ -82,6 +82,7 @@ export default function Signup() {
       }
 
       sessionStorage.setItem("brulysPendingSignupUserId", result.userId);
+      sessionStorage.setItem("brulysPendingSignupEmail", payload.email);
 
       router.push("/verify-otp");
     } catch {

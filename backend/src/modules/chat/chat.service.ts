@@ -1,4 +1,5 @@
 import { prisma } from "../../lib/prisma.js";
+import { createNotificationIfAllowed } from "../notifications/notifications.service.js";
 
 async function getAuthorizedConnection(
   tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
@@ -100,9 +101,9 @@ export async function sendChatMessage(
   }
 
   return prisma.$transaction(async (tx) => {
-    await getAuthorizedConnection(tx, userId, connectionId);
+    const connection = await getAuthorizedConnection(tx, userId, connectionId);
 
-    return tx.chatMessage.create({
+    const chatMessage = await tx.chatMessage.create({
       data: {
         connectionId,
         senderId: userId,
@@ -117,5 +118,18 @@ export async function sendChatMessage(
         readAt: true,
       },
     });
+
+    const recipientId =
+      connection.userAId === userId ? connection.userBId : connection.userAId;
+
+    await createNotificationIfAllowed(tx, {
+      userId: recipientId,
+      category: "message",
+      type: "NEW_MESSAGE",
+      title: "New message",
+      message: "You received a new message in your chat.",
+    });
+
+    return chatMessage;
   });
 }

@@ -1,9 +1,10 @@
 import { Router } from "express";
 
-import { signup } from "./signup.controller.js";
+import { resendOtpController, signup } from "./signup.controller.js";
 import { verifyOtpController } from "./verify-otp.controller.js";
 
 import {
+  resendOtpBodySchema,
   signupBodySchema,
   verifyOtpBodySchema,
 } from "../validation/auth.schemas.js";
@@ -20,6 +21,13 @@ router.post(
   "/verify-otp",
   validateBody(verifyOtpBodySchema),
   verifyOtpController,
+);
+
+// Resend a verification OTP for a pending signup.
+router.post(
+  "/resend-otp",
+  validateBody(resendOtpBodySchema),
+  resendOtpController,
 );
 
 export default router;

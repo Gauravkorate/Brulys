@@ -31,11 +31,13 @@ export async function getConnectionsController(req: Request, res: Response) {
   }
 
   try {
-    const connections = await getUserConnections(userId);
+    const overview = await getUserConnections(userId);
 
     return res.status(200).json({
-      count: connections.length,
-      connections,
+      count: overview.connections.length,
+      connections: overview.connections,
+      incomingRequests: overview.incomingRequests,
+      sentRequests: overview.sentRequests,
     });
   } catch (error: unknown) {
     const message =

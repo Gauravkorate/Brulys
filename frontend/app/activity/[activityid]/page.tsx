@@ -5,10 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import SafetyActions from "../../components/SafetyActions";
-
-const API =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
-  "http://localhost:5000";
+import { API_URL, getPhotoUrl } from "../../lib/api";
 
 type ProfilePhoto = {
   url: string;
@@ -54,6 +51,9 @@ type Activity = {
   latitude: number;
   longitude: number;
   venueName: string | null;
+  venueAddress?: string | null;
+  canSeeExactLocation?: boolean;
+  isHost?: boolean;
   status: string;
   requestStatus: string | null;
   host: {
@@ -65,7 +65,7 @@ type Activity = {
 
 async function fetchActivity(activityId: string): Promise<Activity> {
   const response = await fetch(
-    `${API}/api/activities/${encodeURIComponent(activityId)}`,
+    `${API_URL}/api/activities/${encodeURIComponent(activityId)}`,
     {
       credentials: "include",
     },
@@ -80,14 +80,6 @@ async function fetchActivity(activityId: string): Promise<Activity> {
   return data.activity;
 }
 
-function getPhotoUrl(url: string) {
-  if (/^https?:\/\//i.test(url)) {
-    return url;
-  }
-
-  return `${API}${url.startsWith("/") ? "" : "/"}${url}`;
-}
-
 export default function ActivityDetailsPage() {
   const params = useParams<{ activityid: string }>();
   const activityId = params.activityid;
@@ -97,6 +89,7 @@ export default function ActivityDetailsPage() {
   const [joining, setJoining] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [hostBlocked, setHostBlocked] = useState(false);
+  const [joinNote, setJoinNote] = useState("");
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -141,7 +134,7 @@ export default function ActivityDetailsPage() {
 
     try {
       const response = await fetch(
-        `${API}/api/activities/${encodeURIComponent(activity.id)}/join`,
+        `${API_URL}/api/activities/${encodeURIComponent(activity.id)}/join`,
         {
           method: "POST",
           headers: {
@@ -149,7 +142,7 @@ export default function ActivityDetailsPage() {
           },
           credentials: "include",
           body: JSON.stringify({
-            message: "",
+            message: joinNote.trim(),
           }),
         },
       );
@@ -189,7 +182,7 @@ export default function ActivityDetailsPage() {
 
     try {
       const response = await fetch(
-        `${API}/api/activities/${encodeURIComponent(activity.id)}/requests/me`,
+        `${API_URL}/api/activities/${encodeURIComponent(activity.id)}/requests/me`,
         {
           method: "DELETE",
           credentials: "include",
@@ -315,6 +308,32 @@ export default function ActivityDetailsPage() {
         <p>🎟️ {activity.availableSpots} spots available</p>
 
         {activity.venueName && <p>📌 Meeting area: {activity.venueName}</p>}
+
+        {activity.canSeeExactLocation && (
+          <div
+            style={{
+              marginTop: 14,
+              padding: 14,
+              borderRadius: 12,
+              background: "#f0fdf4",
+              border: "1px solid #bbf7d0",
+              color: "#166534",
+            }}
+          >
+            <strong>Exact meetup location unlocked</strong>
+            {activity.venueAddress && (
+              <p style={{ margin: "6px 0" }}>{activity.venueAddress}</p>
+            )}
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${activity.latitude},${activity.longitude}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "#15803d", fontWeight: 700 }}
+            >
+              Open in Google Maps →
+            </a>
+          </div>
+        )}
 
         <hr />
 
@@ -490,75 +509,157 @@ export default function ActivityDetailsPage() {
           <p>BRULYS member</p>
         )}
 
-        <SafetyActions
-          userId={activity.host.id}
-          activityId={activity.id}
-          onBlocked={() => setHostBlocked(true)}
-        />
+        {!activity.isHost && (
+          <SafetyActions
+            userId={activity.host.id}
+            activityId={activity.id}
+            onBlocked={() => setHostBlocked(true)}
+          />
+        )}
 
         <hr style={{ margin: "28px 0" }} />
 
-        {activity.requestStatus === "PENDING" && (
+        {activity.isHost ? (
           <div
             style={{
+              padding: 16,
+              borderRadius: 12,
+              background: "#f5f0ff",
+              color: "#4c1d95",
               display: "flex",
-              gap: 10,
               alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
               flexWrap: "wrap",
             }}
           >
-            <button type="button" disabled>
-              Request Sent ✓
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleWithdraw()}
-              disabled={withdrawing}
+            <span>You are hosting this activity ({activity.status}).</span>
+            <Link
+              href="/host-dashboard"
+              style={{ fontWeight: 700, color: "#4c1d95" }}
             >
-              {withdrawing ? "Withdrawing..." : "Withdraw Request"}
-            </button>
+              Manage join requests in Host Dashboard →
+            </Link>
           </div>
-        )}
+        ) : (
+          <>
+            {activity.requestStatus === "PENDING" && (
+              <div
+                style={{
+                  display: "flex",
+                  gap: 10,
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                }}
+              >
+                <button type="button" disabled>
+                  Request Sent ✓
+                </button>
 
-        {activity.requestStatus === "ACCEPTED" && (
-          <button type="button" disabled>
-            You&apos;re Joining ✓
-          </button>
-        )}
+                <button
+                  type="button"
+                  onClick={() => void handleWithdraw()}
+                  disabled={withdrawing}
+                >
+                  {withdrawing ? "Withdrawing..." : "Withdraw Request"}
+                </button>
+              </div>
+            )}
 
-        {activity.requestStatus === "DECLINED" && (
-          <button type="button" disabled>
-            Request Declined
-          </button>
-        )}
-        {activity.requestStatus === "WITHDRAWN" && (
-          <p>
-            Your previous request was withdrawn. You may request to join again.
-          </p>
-        )}
+            {activity.requestStatus === "ACCEPTED" && (
+              <div
+                style={{
+                  display: "flex",
+                  gap: 12,
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                }}
+              >
+                <button type="button" disabled>
+                  You&apos;re Joining ✓
+                </button>
+                <Link
+                  href="/connections"
+                  style={{
+                    padding: "10px 16px",
+                    borderRadius: 10,
+                    background: "#6d28d9",
+                    color: "#ffffff",
+                    textDecoration: "none",
+                    fontWeight: 600,
+                  }}
+                >
+                  Message Host in Connections →
+                </Link>
+              </div>
+            )}
 
-        {!hostBlocked &&
-          (!activity.requestStatus || activity.requestStatus === "WITHDRAWN") &&
-          activity.availableSpots > 0 &&
-          activity.status === "OPEN" && (
-            <button
-              type="button"
-              onClick={() => void handleJoin()}
-              disabled={joining}
-            >
-              {joining ? "Sending Request..." : "Request to Join"}
-            </button>
-          )}
+            {activity.requestStatus === "DECLINED" && (
+              <button type="button" disabled>
+                Request Declined
+              </button>
+            )}
+            {activity.requestStatus === "WITHDRAWN" && (
+              <p>
+                Your previous request was withdrawn. You may request to join
+                again.
+              </p>
+            )}
 
-        {hostBlocked && (
-          <output aria-live="polite">
-            You blocked this host. New join requests are disabled.
-          </output>
-        )}
+            {!hostBlocked &&
+              (!activity.requestStatus ||
+                activity.requestStatus === "WITHDRAWN") &&
+              activity.availableSpots > 0 &&
+              activity.status === "OPEN" && (
+                <div style={{ display: "grid", gap: 12, maxWidth: 480 }}>
+                  <label style={{ display: "grid", gap: 6 }}>
+                    <span style={{ fontWeight: 600 }}>
+                      Intro message for the host (optional)
+                    </span>
+                    <textarea
+                      value={joinNote}
+                      onChange={(event) => setJoinNote(event.target.value)}
+                      placeholder="Say hello or share why you'd like to join..."
+                      maxLength={500}
+                      rows={3}
+                      style={{
+                        padding: 12,
+                        borderRadius: 10,
+                        border: "1px solid #d1d5db",
+                        font: "inherit",
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => void handleJoin()}
+                    disabled={joining}
+                    style={{
+                      justifySelf: "start",
+                      padding: "12px 20px",
+                      borderRadius: 10,
+                      border: 0,
+                      background: "#345548",
+                      color: "#ffffff",
+                      fontWeight: 700,
+                      cursor: joining ? "wait" : "pointer",
+                    }}
+                  >
+                    {joining ? "Sending Request..." : "Request to Join"}
+                  </button>
+                </div>
+              )}
 
-        {activity.availableSpots <= 0 && (
-          <p>This activity is currently full.</p>
+            {hostBlocked && (
+              <output aria-live="polite">
+                You blocked this host. New join requests are disabled.
+              </output>
+            )}
+
+            {activity.availableSpots <= 0 && (
+              <p>This activity is currently full.</p>
+            )}
+          </>
         )}
 
         {message && (

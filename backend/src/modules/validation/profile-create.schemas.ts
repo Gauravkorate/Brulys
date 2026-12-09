@@ -44,3 +44,5 @@ export const profileCreateBodySchema = z.object({
     .max(20, "You cannot submit more than 20 questions")
     .optional(),
 });
+
+export const profileUpdateBodySchema = profileCreateBodySchema.partial();

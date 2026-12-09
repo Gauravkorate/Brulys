@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
-const API = "http://localhost:5000";
+import { API_URL, getPhotoUrl } from "../lib/api";
 
 type RequestItem = {
   id: string;
@@ -76,9 +76,12 @@ export default function HostDashboard() {
   );
   const [message, setMessage] = useState("");
   const [updatingRequest, setUpdatingRequest] = useState<string | null>(null);
+  const [cancellingActivityId, setCancellingActivityId] = useState<
+    string | null
+  >(null);
 
   async function fetchDashboard(): Promise<Activity[]> {
-    const response = await fetch(`${API}/api/activities/host-dashboard`, {
+    const response = await fetch(`${API_URL}/api/activities/host-dashboard`, {
       credentials: "include",
     });
 
@@ -112,7 +115,7 @@ export default function HostDashboard() {
 
     try {
       const response = await fetch(
-        `${API}/api/activities/${encodeURIComponent(activityId)}/requests/${encodeURIComponent(requestId)}`,
+        `${API_URL}/api/activities/${encodeURIComponent(activityId)}/requests/${encodeURIComponent(requestId)}`,
         {
           method: "PATCH",
           headers: {
@@ -137,6 +140,42 @@ export default function HostDashboard() {
       );
     } finally {
       setUpdatingRequest(null);
+    }
+  }
+
+  async function cancelHostedActivity(activityId: string) {
+    const confirmed = window.confirm(
+      "Cancel this activity? Accepted and pending participants will be notified.",
+    );
+
+    if (!confirmed) return;
+
+    setCancellingActivityId(activityId);
+    setMessage("");
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/activities/${encodeURIComponent(activityId)}/cancel`,
+        {
+          method: "PATCH",
+          credentials: "include",
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to cancel activity");
+      }
+
+      const updatedActivities = await fetchDashboard();
+      setActivities(updatedActivities);
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Unable to cancel activity",
+      );
+    } finally {
+      setCancellingActivityId(null);
     }
   }
 
@@ -647,6 +686,32 @@ export default function HostDashboard() {
                               {activity.venueName}
                             </p>
                           )}
+
+                          {activity.status !== "CANCELLED" && (
+                            <div style={{ marginTop: 6 }}>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void cancelHostedActivity(activity.id)
+                                }
+                                disabled={cancellingActivityId === activity.id}
+                                style={{
+                                  ...buttonStyle,
+                                  border: "1px solid #f0caca",
+                                  background: "#fff4f4",
+                                  color: "#a22f3a",
+                                  cursor:
+                                    cancellingActivityId === activity.id
+                                      ? "wait"
+                                      : "pointer",
+                                }}
+                              >
+                                {cancellingActivityId === activity.id
+                                  ? "Cancelling..."
+                                  : "Cancel Activity"}
+                              </button>
+                            </div>
+                          )}
                         </div>
 
                         <div
@@ -717,7 +782,7 @@ export default function HostDashboard() {
                                   >
                                     {profile?.photos[0]?.url && (
                                       <Image
-                                        src={`${API}${profile.photos[0].url}`}
+                                        src={getPhotoUrl(profile.photos[0].url)}
                                         alt={`${profile.name}'s profile`}
                                         width={58}
                                         height={58}
@@ -916,7 +981,7 @@ export default function HostDashboard() {
                                               (photo, index) => (
                                                 <Image
                                                   key={`${photo.url}-${index}`}
-                                                  src={`${API}${photo.url}`}
+                                                  src={getPhotoUrl(photo.url)}
                                                   alt={`${profile.name}'s photo ${index + 1}`}
                                                   width={100}
                                                   height={100}

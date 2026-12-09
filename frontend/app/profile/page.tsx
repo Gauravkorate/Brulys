@@ -1,10 +1,52 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import Image from "next/image";
 import PhotoPicker from "./PhotoPicker";
+import { API_URL, getPhotoUrl } from "../lib/api";
 
-const API_URL = "http://localhost:5000/api";
+const API_BASE = `${API_URL}/api`;
+
+type ExistingPhoto = {
+  id: string;
+  url: string;
+  isPrimary: boolean;
+  position: number;
+};
+
+type SavedQuestion = {
+  id?: string;
+  question: string;
+  answer: string;
+  position?: number;
+};
+
+type SavedProfile = {
+  id: string;
+  name: string;
+  gender: string;
+  sexualOrientation: string | null;
+  bio: string;
+  city: string;
+  country: string;
+  profession: string | null;
+  university: string | null;
+  company: string | null;
+  languages: string[];
+  interests: string[];
+  lookingFor: string[];
+  photos: ExistingPhoto[];
+  questions: SavedQuestion[];
+};
+
+type ProfileMeta = {
+  email: string;
+  age: number;
+  hostedCount: number;
+  connectionsCount: number;
+};
 
 const languagesList = [
   "English",
@@ -113,12 +155,24 @@ function toggleItem(
   );
 }
 
-export default function Profile() {
+export default function ProfilePage() {
   const router = useRouter();
+
+  const [initializing, setInitializing] = useState(true);
+  const [authError, setAuthError] = useState("");
+  const [hasProfile, setHasProfile] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [justCreated, setJustCreated] = useState(false);
+
+  const [savedProfile, setSavedProfile] = useState<SavedProfile | null>(null);
+  const [profileMeta, setProfileMeta] = useState<ProfileMeta | null>(null);
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
 
   const [step, setStep] = useState(1);
   const [photos, setPhotos] = useState<File[]>([]);
+  const [existingPhotos, setExistingPhotos] = useState<ExistingPhoto[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [message, setMessage] = useState("");
   const [showPreview, setShowPreview] = useState(false);
 
@@ -137,12 +191,140 @@ export default function Profile() {
   const [languages, setLanguages] = useState<string[]>([]);
   const [interests, setInterests] = useState<string[]>([]);
   const [lookingFor, setLookingFor] = useState<string[]>([]);
-
   const [questions, setQuestions] = useState(
     questionList.map((question) => ({ question, answer: "" })),
   );
 
   const stepTitles = ["Basic information", "About you", "Profile questions"];
+
+  const populateFormFromProfile = useCallback((existing: SavedProfile) => {
+    setForm({
+      name: existing.name ?? "",
+      gender: existing.gender ?? "",
+      city: existing.city ?? "",
+      bio: existing.bio ?? "",
+      country: existing.country ?? "",
+      sexualOrientation: existing.sexualOrientation ?? "",
+      profession: existing.profession ?? "",
+      university: existing.university ?? "",
+      company: existing.company ?? "",
+    });
+    setLanguages(Array.isArray(existing.languages) ? existing.languages : []);
+    setInterests(Array.isArray(existing.interests) ? existing.interests : []);
+    setLookingFor(
+      Array.isArray(existing.lookingFor) ? existing.lookingFor : [],
+    );
+    setExistingPhotos(Array.isArray(existing.photos) ? existing.photos : []);
+
+    const existingAnswers = new Map<string, string>();
+    if (Array.isArray(existing.questions)) {
+      for (const item of existing.questions) {
+        if (
+          typeof item.question === "string" &&
+          typeof item.answer === "string"
+        ) {
+          existingAnswers.set(item.question, item.answer);
+        }
+      }
+    }
+
+    setQuestions(
+      questionList.map((q) => ({
+        question: q,
+        answer: existingAnswers.get(q) ?? "",
+      })),
+    );
+  }, []);
+
+  const fetchMyProfileData = useCallback(async () => {
+    const res = await fetch(`${API_BASE}/profile/me`, {
+      credentials: "include",
+      cache: "no-store",
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      return {
+        unauthorized: res.status === 401 || res.status === 403,
+        errorMessage: data.message || "Please log in to view your profile.",
+        profile: null as SavedProfile | null,
+        meta: null as ProfileMeta | null,
+      };
+    }
+
+    return {
+      unauthorized: false,
+      errorMessage: "",
+      profile: (data.profile as SavedProfile | null) ?? null,
+      meta: (data.meta as ProfileMeta | null) ?? null,
+    };
+  }, []);
+
+  const applyLoadedProfile = useCallback(
+    (result: {
+      unauthorized: boolean;
+      errorMessage: string;
+      profile: SavedProfile | null;
+      meta: ProfileMeta | null;
+    }) => {
+      if (result.unauthorized) {
+        setAuthError(result.errorMessage);
+        return;
+      }
+
+      if (result.meta) {
+        setProfileMeta(result.meta);
+      }
+
+      if (result.profile) {
+        setSavedProfile(result.profile);
+        setHasProfile(true);
+        setActivePhotoIndex(0);
+        populateFormFromProfile(result.profile);
+      } else {
+        setSavedProfile(null);
+        setHasProfile(false);
+      }
+    },
+    [populateFormFromProfile],
+  );
+
+  const loadProfile = useCallback(async () => {
+    try {
+      const result = await fetchMyProfileData();
+      applyLoadedProfile(result);
+    } catch {
+      setMessage("Unable to load your profile right now.");
+    } finally {
+      setInitializing(false);
+    }
+  }, [applyLoadedProfile, fetchMyProfileData]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetchMyProfileData()
+      .then((result) => {
+        if (!cancelled) {
+          applyLoadedProfile(result);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setMessage("Unable to load your profile right now.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setInitializing(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [applyLoadedProfile, fetchMyProfileData]);
 
   function handleChange(
     e: React.ChangeEvent<
@@ -204,6 +386,45 @@ export default function Profile() {
     }
   }
 
+  function startEditing() {
+    if (savedProfile) {
+      populateFormFromProfile(savedProfile);
+    }
+    setPhotos([]);
+    setStep(1);
+    setShowPreview(false);
+    setMessage("");
+    setJustCreated(false);
+    setIsEditing(true);
+  }
+
+  function cancelEditing() {
+    if (savedProfile) {
+      populateFormFromProfile(savedProfile);
+    }
+    setPhotos([]);
+    setStep(1);
+    setShowPreview(false);
+    setMessage("");
+    setIsEditing(false);
+  }
+
+  async function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await fetch(`${API_BASE}/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch {
+      // Redirect to login even if session already ended.
+    } finally {
+      setLoggingOut(false);
+      router.push("/login");
+    }
+  }
+
   async function handleSubmit(
     e: Parameters<NonNullable<React.ComponentProps<"form">["onSubmit"]>>[0],
   ) {
@@ -220,37 +441,53 @@ export default function Profile() {
       return;
     }
 
-    setLoading(true);
+    if (existingPhotos.length + photos.length > 5) {
+      setMessage(
+        `You already have ${existingPhotos.length} uploaded photo(s). You can upload at most ${Math.max(0, 5 - existingPhotos.length)} more.`,
+      );
+      return;
+    }
 
     setLoading(true);
+
+    const answeredQuestions = questions
+      .map((item) => ({
+        question: item.question.trim(),
+        answer: item.answer.trim(),
+      }))
+      .filter((item) => item.answer.length > 0);
+
+    const wasCreating = !hasProfile;
 
     try {
-      // 1. Create the profile first.
-      const res = await fetch(`${API_URL}/profile`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          name: form.name.trim(),
-          gender: form.gender,
-          city: form.city.trim(),
-          bio: form.bio.trim(),
-          country: form.country.trim(),
-          sexualOrientation: form.sexualOrientation || undefined,
-          profession: form.profession.trim() || undefined,
-          university: form.university.trim() || undefined,
-          company: form.company.trim() || undefined,
-          languages,
-          interests,
-          lookingFor,
-          questions,
-        }),
-      });
+      const res = await fetch(
+        hasProfile ? `${API_BASE}/profile/me` : `${API_BASE}/profile`,
+        {
+          method: hasProfile ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            name: form.name.trim(),
+            gender: form.gender,
+            city: form.city.trim(),
+            bio: form.bio.trim(),
+            country: form.country.trim(),
+            sexualOrientation: form.sexualOrientation || undefined,
+            profession: form.profession.trim() || undefined,
+            university: form.university.trim() || undefined,
+            company: form.company.trim() || undefined,
+            languages,
+            interests,
+            lookingFor,
+            questions: answeredQuestions,
+          }),
+        },
+      );
 
       const data = await res.json();
 
       if (!res.ok) {
-        setMessage(data.message || "Profile creation failed.");
+        setMessage(data.message || "Profile save failed.");
         return;
       }
 
@@ -258,12 +495,11 @@ export default function Profile() {
 
       if (!profileId) {
         setMessage(
-          "Profile was created, but the server did not return its ID. Please contact support before retrying.",
+          "Profile was saved, but the server did not return its ID.",
         );
         return;
       }
 
-      // 2. Upload photos only when the user selected some.
       if (photos.length > 0) {
         const photoData = new FormData();
 
@@ -272,7 +508,7 @@ export default function Profile() {
         });
 
         const photoRes = await fetch(
-          `${API_URL}/profile/${encodeURIComponent(profileId)}/photos`,
+          `${API_BASE}/profile/${encodeURIComponent(profileId)}/photos`,
           {
             method: "POST",
             credentials: "include",
@@ -284,23 +520,28 @@ export default function Profile() {
 
         if (!photoRes.ok) {
           setMessage(
-            `Your profile was created, but photo upload failed: ${
+            `Your profile was saved, but photo upload failed: ${
               photoResult.message || "Please try again."
-            } You can retry the photo upload without creating another profile.`,
+            }`,
           );
+          await loadProfile();
           return;
         }
       }
 
+      setPhotos([]);
+      setShowPreview(false);
+      setIsEditing(false);
+      setStep(1);
+      if (wasCreating) {
+        setJustCreated(true);
+      }
+      await loadProfile();
       setMessage(
-        photos.length > 0
-          ? "Profile and photos saved successfully!"
-          : "Profile created successfully!",
+        wasCreating
+          ? "Your profile is ready!"
+          : "Profile updated successfully.",
       );
-
-      setTimeout(() => {
-        router.replace("/explore");
-      }, 800);
     } catch {
       setMessage(
         "Unable to complete your request. Check your connection and try again.",
@@ -328,7 +569,7 @@ export default function Profile() {
               aria-pressed={active}
               onClick={() => toggleItem(item, update)}
             >
-              {active && <span aria-hidden="true">✓ </span>}
+              {active ? "✓ " : ""}
               {item}
             </button>
           );
@@ -337,731 +578,1099 @@ export default function Profile() {
     );
   }
 
-  if (showPreview) {
+  if (initializing) {
     return (
-      <main className="profile-page">
-        <header className="page-intro">
-          <p className="eyebrow">WELCOME TO BRULYS</p>
-          <h1>Review your profile</h1>
-          <p>Check your details before continuing.</p>
-        </header>
-
-        <section className="wizard-panel">
-          <h2>{form.name}</h2>
-          <p>{form.gender}</p>
-          <p>
-            {form.city}, {form.country}
-          </p>
-
-          <h3>About me</h3>
-          <p>{form.bio}</p>
-
-          {form.profession && <p>Profession: {form.profession}</p>}
-          {form.university && <p>University: {form.university}</p>}
-          {form.company && <p>Company: {form.company}</p>}
-
-          <h3>Languages</h3>
-          <p>{languages.join(", ")}</p>
-
-          <h3>Interests</h3>
-          <p>{interests.join(", ")}</p>
-
-          <h3>Looking for</h3>
-          <p>{lookingFor.join(", ")}</p>
-
-          <h3>My answers</h3>
-          {questions
-            .filter((item) => item.answer.trim())
-            .map((item) => (
-              <div key={item.question}>
-                <strong>{item.question}</strong>
-                <p>{item.answer}</p>
-              </div>
-            ))}
-
-          <div className="wizard-actions">
-            <button
-              type="button"
-              className="back-button"
-              onClick={() => setShowPreview(false)}
-              disabled={loading}
-            >
-              Edit Profile
-            </button>
-
-            <button
-              type="button"
-              className="continue-button"
-              disabled={loading}
-              onClick={() => {
-                const formElement = document.getElementById(
-                  "profile-confirm-form",
-                ) as HTMLFormElement | null;
-
-                formElement?.requestSubmit();
-              }}
-            >
-              {loading ? "Saving Profile..." : "Confirm & Continue"}
-            </button>
+      <div className="profile-shell">
+        <main className="profile-container">
+          <div className="surface-card">
+            <p className="muted-text">Loading your profile...</p>
           </div>
-
-          {message && <p role="status">{message}</p>}
-        </section>
-
-        <form
-          id="profile-confirm-form"
-          onSubmit={handleSubmit}
-          style={{ display: "none" }}
-        />
-      </main>
+        </main>
+        <ProfileStyles />
+      </div>
     );
   }
 
-  return (
-    <main className="profile-page">
-      <header className="page-intro">
-        <p className="eyebrow">WELCOME TO BRULYS</p>
-        <h1>Create your profile</h1>
-        <p>Tell people a little about yourself.</p>
-      </header>
-
-      <form onSubmit={handleSubmit} noValidate>
-        <div className="wizard-header">
-          <div className="wizard-meta">
-            <span>STEP {step} OF 3</span>
-            <span>{Math.round((step / 3) * 100)}%</span>
+  if (authError) {
+    return (
+      <div className="profile-shell">
+        <main className="profile-container">
+          <div className="surface-card">
+            <h1 style={{ marginTop: 0 }}>Profile</h1>
+            <p className="error-banner" role="alert">
+              {authError}
+            </p>
+            <Link href="/login" className="btn-primary">
+              Log in to continue
+            </Link>
           </div>
+        </main>
+        <ProfileStyles />
+      </div>
+    );
+  }
 
-          <progress
-            className="wizard-progress-accessible"
-            max={3}
-            value={step}
-            aria-label={`Profile setup step ${step} of 3`}
-          />
-          <div className="wizard-progress" aria-hidden="true">
-            {[1, 2, 3].map((number) => (
-              <div
-                key={number}
-                className={`progress-segment ${number <= step ? "active" : ""}`}
-              />
-            ))}
-          </div>
+  // STATE A: Structured Profile Showcase for returning users
+  if (hasProfile && !isEditing && savedProfile) {
+    const profilePhotos = savedProfile.photos ?? [];
+    const safeIndex =
+      activePhotoIndex < profilePhotos.length ? activePhotoIndex : 0;
+    const activePhoto = profilePhotos[safeIndex];
+    const workLine = [
+      savedProfile.profession,
+      savedProfile.company,
+      savedProfile.university,
+    ]
+      .filter(Boolean)
+      .join(" · ");
 
-          <h2>{stepTitles[step - 1]}</h2>
-
-          <p className="step-description">
-            {step === 1 && "First, let's get to know the basics about you."}
-            {step === 2 &&
-              "Share your interests and the connections you want to make."}
-            {step === 3 && "Add a few answers to help people get to know you."}
-          </p>
-        </div>
-
-        {step === 1 && (
-          <section className="wizard-panel" key="basic-info">
-            <PhotoPicker onChange={setPhotos} />
-
-            <div className="profile-field">
-              <label className="field-label" htmlFor="profile-name">
-                Name <span>*</span>
-              </label>
-              <input
-                id="profile-name"
-                name="name"
-                placeholder="What should people call you?"
-                value={form.name}
-                onChange={handleChange}
-                autoComplete="name"
-                maxLength={100}
-                required
-              />
-            </div>
-
-            <div className="profile-field">
-              <label className="field-label" htmlFor="profile-gender">
-                Gender <span>*</span>
-              </label>
-              <select
-                id="profile-gender"
-                name="gender"
-                value={form.gender}
-                onChange={handleChange}
-                required
-              >
-                <option
-                  value=""
-                  style={{ backgroundColor: "#fffaf8", color: "#292020" }}
-                >
-                  Select your gender
-                </option>
-
-                {genderList.map((item) => (
-                  <option
-                    key={item}
-                    value={item}
-                    style={{ backgroundColor: "#fffaf8", color: "#292020" }}
-                  >
-                    {item}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="profile-field">
-              <label className="field-label" htmlFor="profile-city">
-                City / Area <span>*</span>
-              </label>
-              <input
-                id="profile-city"
-                name="city"
-                placeholder="Enter your city or area"
-                value={form.city}
-                onChange={handleChange}
-                autoComplete="address-level2"
-                maxLength={100}
-                required
-              />
-            </div>
-
-            <div className="profile-field">
-              <label className="field-label" htmlFor="profile-country">
-                Country <span>*</span>
-              </label>
-              <input
-                id="profile-country"
-                name="country"
-                placeholder="Enter your country"
-                value={form.country}
-                onChange={handleChange}
-                autoComplete="country-name"
-                maxLength={100}
-                required
-              />
-            </div>
-
-            <div className="profile-field">
-              <label className="field-label" htmlFor="profile-bio">
-                About you <span>*</span>
-              </label>
-              <textarea
-                id="profile-bio"
-                name="bio"
-                placeholder="Tell people a little about yourself..."
-                value={form.bio}
-                onChange={handleChange}
-                maxLength={1000}
-                rows={5}
-                required
-              />
-              <p className="field-hint">
-                Share your personality, interests, or what you enjoy doing.
-              </p>
-            </div>
-          </section>
-        )}
-
-        {step === 2 && (
-          <section className="wizard-panel" key="about-you">
-            <div className="section-heading">
-              <h3>Work & education</h3>
-              <p>These details are optional.</p>
-            </div>
-
-            <input
-              name="profession"
-              placeholder="Profession"
-              value={form.profession}
-              onChange={handleChange}
-              maxLength={100}
-            />
-
-            <input
-              name="university"
-              placeholder="University / College"
-              value={form.university}
-              onChange={handleChange}
-              maxLength={150}
-            />
-
-            <input
-              name="company"
-              placeholder="Company"
-              value={form.company}
-              onChange={handleChange}
-              maxLength={150}
-            />
-
-            <div className="section-heading">
-              <h3>Languages</h3>
-              <p>Select all the languages you speak. Choose at least one.</p>
-            </div>
-            {renderOptions(languagesList, languages, setLanguages)}
-
-            <div className="section-heading">
-              <h3>Interests</h3>
-              <p>What do you enjoy doing?</p>
-            </div>
-            {renderOptions(interestsList, interests, setInterests)}
-
-            <div className="section-heading">
-              <h3>What are you here for?</h3>
-              <p>Choose what you want to get out of BRULYS.</p>
-            </div>
-            {renderOptions(lookingForList, lookingFor, setLookingFor)}
-          </section>
-        )}
-
-        {step === 3 && (
-          <section className="wizard-panel" key="profile-questions">
-            <div className="section-heading">
-              <h3>Profile questions</h3>
-              <p>
-                Your answers can help start a conversation. These are optional.
-              </p>
-            </div>
-
-            {questions.map((item, index) => (
-              <div className="question-field" key={item.question}>
-                <label className="field-label" htmlFor={`question-${index}`}>
-                  {item.question}
-                </label>
-                <textarea
-                  id={`question-${index}`}
-                  placeholder="Write your answer..."
-                  value={item.answer}
-                  onChange={(e) => updateQuestion(index, e.target.value)}
-                  maxLength={500}
-                  rows={4}
-                />
+    return (
+      <div className="profile-shell">
+        <main className="profile-container">
+          {justCreated && (
+            <div className="welcome-banner" role="status">
+              <div>
+                <strong>Welcome to BRULYS!</strong> Your profile is live.
               </div>
-            ))}
+              <Link href="/explore" className="btn-primary">
+                Explore Nearby Activities →
+              </Link>
+            </div>
+          )}
 
-            <div className="finish-note">
-              <span aria-hidden="true">✦</span>
-              <p>You can update your profile details later.</p>
+          {message && !justCreated && (
+            <div className="status-banner" role="status">
+              {message}
+            </div>
+          )}
+
+          {/* Hero Card */}
+          <section className="surface-card hero-card">
+            <div className="hero-media">
+              {activePhoto ? (
+                <Image
+                  src={getPhotoUrl(activePhoto.url)}
+                  alt={`${savedProfile.name}'s profile photo`}
+                  width={320}
+                  height={340}
+                  unoptimized
+                  className="hero-photo"
+                />
+              ) : (
+                <div className="hero-avatar-fallback" aria-hidden="true">
+                  {savedProfile.name.charAt(0).toUpperCase()}
+                </div>
+              )}
+
+              {profilePhotos.length > 1 && (
+                <div className="thumb-row">
+                  {profilePhotos.map((photo, index) => (
+                    <button
+                      key={photo.id}
+                      type="button"
+                      onClick={() => setActivePhotoIndex(index)}
+                      className={
+                        index === safeIndex ? "thumb-btn active" : "thumb-btn"
+                      }
+                      aria-label={`View photo ${index + 1}`}
+                    >
+                      <Image
+                        src={getPhotoUrl(photo.url)}
+                        alt={`Thumbnail ${index + 1}`}
+                        width={56}
+                        height={56}
+                        unoptimized
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                          borderRadius: 8,
+                        }}
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="hero-info">
+              <div className="hero-top">
+                <div>
+                  <span className="eyebrow">YOUR PROFILE</span>
+                  <h1 className="profile-name">
+                    {savedProfile.name}
+                    {typeof profileMeta?.age === "number"
+                      ? `, ${profileMeta.age}`
+                      : ""}
+                  </h1>
+                  <p className="profile-location">
+                    {savedProfile.city}, {savedProfile.country} ·{" "}
+                    {savedProfile.gender}
+                  </p>
+                </div>
+              </div>
+
+              {workLine && <p className="work-line">{workLine}</p>}
+
+              {profileMeta && (
+                <div className="stats-strip">
+                  <div className="stat-box">
+                    <strong>{profileMeta.hostedCount}</strong>
+                    <span>Hosted</span>
+                  </div>
+                  <div className="stat-box">
+                    <strong>{profileMeta.connectionsCount}</strong>
+                    <span>Connections</span>
+                  </div>
+                  <div className="stat-box email-stat">
+                    <strong>Account</strong>
+                    <span>{profileMeta.email}</span>
+                  </div>
+                </div>
+              )}
+
+              <div className="hero-actions">
+                <button
+                  type="button"
+                  onClick={startEditing}
+                  className="btn-primary"
+                >
+                  Edit Profile
+                </button>
+                <Link href="/settings" className="btn-secondary">
+                  Settings
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  disabled={loggingOut}
+                  className="btn-danger-outline"
+                >
+                  {loggingOut ? "Logging out..." : "Log out"}
+                </button>
+              </div>
             </div>
           </section>
-        )}
 
-        {message && (
-          <p className="form-message" role="status" aria-live="polite">
-            {message}
-          </p>
-        )}
+          {/* About Card */}
+          <section className="surface-card">
+            <h2 className="section-title">About</h2>
+            <p className="bio-text">{savedProfile.bio}</p>
+          </section>
 
-        <div className="wizard-actions">
-          {step > 1 ? (
-            <button
-              type="button"
-              className="back-button"
-              onClick={() => goToStep(step - 1)}
-              disabled={loading}
-            >
-              <span aria-hidden="true">←</span> Back
-            </button>
-          ) : (
-            <span />
+          {/* Interests, Languages & Looking For */}
+          <section className="surface-card detail-grid">
+            <div>
+              <h2 className="section-title">Interests</h2>
+              <div className="chip-row">
+                {savedProfile.interests.map((item) => (
+                  <span key={item} className="info-chip">
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h2 className="section-title">Languages</h2>
+              <div className="chip-row">
+                {savedProfile.languages.map((item) => (
+                  <span key={item} className="info-chip muted">
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h2 className="section-title">Looking For</h2>
+              <div className="chip-row">
+                {savedProfile.lookingFor.map((item) => (
+                  <span key={item} className="info-chip">
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Profile Prompts */}
+          {savedProfile.questions.length > 0 && (
+            <section className="surface-card">
+              <h2 className="section-title">Getting to Know Me</h2>
+              <div className="prompts-grid">
+                {savedProfile.questions.map((item, idx) => (
+                  <div key={`${item.question}-${idx}`} className="prompt-item">
+                    <p className="prompt-q">{item.question}</p>
+                    <p className="prompt-a">{item.answer}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
           )}
+        </main>
+        <ProfileStyles />
+      </div>
+    );
+  }
 
-          {step < 3 ? (
-            <button
-              type="button"
-              className="continue-button"
-              onClick={nextStep}
-            >
-              Continue <span aria-hidden="true">→</span>
-            </button>
-          ) : (
-            <button
-              type="submit"
-              className="continue-button"
-              disabled={loading}
-            >
-              {loading
-                ? "Saving Profile..."
-                : showPreview
-                  ? "Confirm & Continue"
-                  : "Preview Profile"}
-              {!loading && <span aria-hidden="true"> →</span>}
-            </button>
-          )}
-        </div>
-      </form>
+  // STATE B / C: First-time Onboarding or Editing Profile
+  return (
+    <div className="profile-shell">
+      <main className="profile-container">
+        {showPreview ? (
+          <section className="surface-card">
+            <div className="wizard-top-bar">
+              <div>
+                <span className="eyebrow">
+                  {hasProfile ? "EDIT PROFILE" : "STEP 3 OF 3 · PREVIEW"}
+                </span>
+                <h1 style={{ margin: "4px 0 6px" }}>Review your profile</h1>
+                <p className="muted-text" style={{ margin: 0 }}>
+                  Confirm how your details will appear to others on BRULYS.
+                </p>
+              </div>
+            </div>
 
-      <style jsx global>{`
-        .profile-page .wizard-panel select {
-          color: #292020;
+            <div className="preview-block">
+              <h2 style={{ margin: "0 0 4px" }}>{form.name}</h2>
+              <p className="muted-text" style={{ margin: "0 0 12px" }}>
+                {form.gender} · {form.city}, {form.country}
+              </p>
+
+              <h3 className="preview-label">About</h3>
+              <p style={{ marginTop: 4, lineHeight: 1.65 }}>{form.bio}</p>
+
+              {(form.profession || form.university || form.company) && (
+                <p className="muted-text">
+                  {[form.profession, form.company, form.university]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              )}
+
+              <h3 className="preview-label">Languages</h3>
+              <p style={{ marginTop: 4 }}>{languages.join(", ")}</p>
+
+              <h3 className="preview-label">Interests</h3>
+              <p style={{ marginTop: 4 }}>{interests.join(", ")}</p>
+
+              <h3 className="preview-label">Looking for</h3>
+              <p style={{ marginTop: 4 }}>{lookingFor.join(", ")}</p>
+
+              {questions.some((q) => q.answer.trim()) && (
+                <>
+                  <h3 className="preview-label">Prompts</h3>
+                  {questions
+                    .filter((item) => item.answer.trim())
+                    .map((item) => (
+                      <div key={item.question} className="prompt-item">
+                        <p className="prompt-q">{item.question}</p>
+                        <p className="prompt-a">{item.answer}</p>
+                      </div>
+                    ))}
+                </>
+              )}
+            </div>
+
+            {message && (
+              <p className="error-banner" role="status">
+                {message}
+              </p>
+            )}
+
+            <div className="wizard-actions">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setShowPreview(false)}
+                disabled={loading}
+              >
+                ← Back to Edit
+              </button>
+
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={loading}
+                onClick={() => {
+                  const formElement = document.getElementById(
+                    "profile-confirm-form",
+                  ) as HTMLFormElement | null;
+                  formElement?.requestSubmit();
+                }}
+              >
+                {loading
+                  ? "Saving Profile..."
+                  : hasProfile
+                    ? "Save Changes"
+                    : "Complete Profile →"}
+              </button>
+            </div>
+
+            <form
+              id="profile-confirm-form"
+              onSubmit={handleSubmit}
+              style={{ display: "none" }}
+            />
+          </section>
+        ) : (
+          <section className="surface-card">
+            <div className="wizard-top-bar">
+              <div>
+                <span className="eyebrow">
+                  {hasProfile ? "EDIT PROFILE" : "WELCOME TO BRULYS"}
+                </span>
+                <h1 style={{ margin: "4px 0 6px" }}>
+                  {hasProfile
+                    ? "Edit your profile"
+                    : "Complete your profile to get started"}
+                </h1>
+                <p className="muted-text" style={{ margin: 0 }}>
+                  {hasProfile
+                    ? "Update your details and photos anytime."
+                    : "Fill this out once — your arranged profile will appear under Profile afterward."}
+                </p>
+              </div>
+
+              {hasProfile && (
+                <button
+                  type="button"
+                  onClick={cancelEditing}
+                  className="btn-secondary"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+
+            <form onSubmit={handleSubmit} noValidate className="wizard-form">
+              <div className="wizard-header">
+                <div className="wizard-meta">
+                  <span>STEP {step} OF 3</span>
+                  <span>{Math.round((step / 3) * 100)}%</span>
+                </div>
+
+                <div className="wizard-progress" aria-hidden="true">
+                  {[1, 2, 3].map((number) => (
+                    <div
+                      key={number}
+                      className={`progress-segment ${number <= step ? "active" : ""}`}
+                    />
+                  ))}
+                </div>
+
+                <h2 style={{ margin: "16px 0 4px", fontSize: 22 }}>
+                  {stepTitles[step - 1]}
+                </h2>
+                <p className="muted-text" style={{ margin: 0 }}>
+                  {step === 1 && "Add photos and the basics about yourself."}
+                  {step === 2 &&
+                    "Share your interests and what kind of plans you enjoy."}
+                  {step === 3 &&
+                    "Optional conversation starters to help hosts get to know you."}
+                </p>
+              </div>
+
+              <div
+                className="wizard-panel"
+                style={{ display: step === 1 ? "flex" : "none" }}
+              >
+                {existingPhotos.length > 0 && (
+                  <div className="existing-photos-card">
+                    <p className="muted-text" style={{ margin: "0 0 8px" }}>
+                      Already uploaded ({existingPhotos.length} of 5):
+                    </p>
+                    <div className="existing-photos-grid">
+                      {existingPhotos.map((photo) => (
+                        <Image
+                          key={photo.id}
+                          src={getPhotoUrl(photo.url)}
+                          alt="Saved profile photo"
+                          width={76}
+                          height={76}
+                          unoptimized
+                          style={{
+                            objectFit: "cover",
+                            borderRadius: 10,
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="photo-picker-surface">
+                  <PhotoPicker onChange={setPhotos} />
+                </div>
+
+                <div className="profile-field">
+                  <label className="field-label" htmlFor="profile-name">
+                    Name <span className="req">*</span>
+                  </label>
+                  <input
+                    id="profile-name"
+                    name="name"
+                    placeholder="What should people call you?"
+                    value={form.name}
+                    onChange={handleChange}
+                    autoComplete="name"
+                    maxLength={100}
+                    required
+                  />
+                </div>
+
+                <div className="profile-field">
+                  <label className="field-label" htmlFor="profile-gender">
+                    Gender <span className="req">*</span>
+                  </label>
+                  <select
+                    id="profile-gender"
+                    name="gender"
+                    value={form.gender}
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value="">Select your gender</option>
+                    {genderList.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="two-col">
+                  <div className="profile-field">
+                    <label className="field-label" htmlFor="profile-city">
+                      City / Area <span className="req">*</span>
+                    </label>
+                    <input
+                      id="profile-city"
+                      name="city"
+                      placeholder="Enter your city"
+                      value={form.city}
+                      onChange={handleChange}
+                      autoComplete="address-level2"
+                      maxLength={100}
+                      required
+                    />
+                  </div>
+
+                  <div className="profile-field">
+                    <label className="field-label" htmlFor="profile-country">
+                      Country <span className="req">*</span>
+                    </label>
+                    <input
+                      id="profile-country"
+                      name="country"
+                      placeholder="Enter your country"
+                      value={form.country}
+                      onChange={handleChange}
+                      autoComplete="country-name"
+                      maxLength={100}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="profile-field">
+                  <label className="field-label" htmlFor="profile-bio">
+                    About you <span className="req">*</span>
+                  </label>
+                  <textarea
+                    id="profile-bio"
+                    name="bio"
+                    placeholder="Tell people a little about yourself..."
+                    value={form.bio}
+                    onChange={handleChange}
+                    maxLength={1000}
+                    rows={4}
+                    required
+                  />
+                </div>
+              </div>
+
+              {step === 2 && (
+                <div className="wizard-panel">
+                  <div className="profile-field">
+                    <span className="field-label">
+                      Work & education (optional)
+                    </span>
+                    <div className="three-col">
+                      <input
+                        name="profession"
+                        placeholder="Profession"
+                        value={form.profession}
+                        onChange={handleChange}
+                        maxLength={100}
+                      />
+                      <input
+                        name="university"
+                        placeholder="University / College"
+                        value={form.university}
+                        onChange={handleChange}
+                        maxLength={150}
+                      />
+                      <input
+                        name="company"
+                        placeholder="Company"
+                        value={form.company}
+                        onChange={handleChange}
+                        maxLength={150}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="profile-field">
+                    <span className="field-label">
+                      Languages <span className="req">*</span>
+                    </span>
+                    {renderOptions(languagesList, languages, setLanguages)}
+                  </div>
+
+                  <div className="profile-field">
+                    <span className="field-label">
+                      Interests <span className="req">*</span>
+                    </span>
+                    {renderOptions(interestsList, interests, setInterests)}
+                  </div>
+
+                  <div className="profile-field">
+                    <span className="field-label">
+                      What are you looking for? <span className="req">*</span>
+                    </span>
+                    {renderOptions(lookingForList, lookingFor, setLookingFor)}
+                  </div>
+                </div>
+              )}
+
+              {step === 3 && (
+                <div className="wizard-panel">
+                  {questions.map((item, index) => (
+                    <div className="profile-field" key={item.question}>
+                      <label
+                        className="field-label"
+                        htmlFor={`question-${index}`}
+                      >
+                        {item.question}
+                      </label>
+                      <textarea
+                        id={`question-${index}`}
+                        placeholder="Write your answer (optional)..."
+                        value={item.answer}
+                        onChange={(e) => updateQuestion(index, e.target.value)}
+                        maxLength={500}
+                        rows={3}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {message && (
+                <p className="error-banner" role="status" aria-live="polite">
+                  {message}
+                </p>
+              )}
+
+              <div className="wizard-actions">
+                {step > 1 ? (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => goToStep(step - 1)}
+                    disabled={loading}
+                  >
+                    ← Back
+                  </button>
+                ) : (
+                  <span />
+                )}
+
+                {step < 3 ? (
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={nextStep}
+                  >
+                    Continue →
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    className="btn-primary"
+                    disabled={loading}
+                  >
+                    {loading ? "Saving..." : "Preview Profile →"}
+                  </button>
+                )}
+              </div>
+            </form>
+          </section>
+        )}
+      </main>
+      <ProfileStyles />
+    </div>
+  );
+}
+
+function ProfileStyles() {
+  return (
+    <style jsx global>{`
+      .profile-shell {
+        min-height: calc(100vh - 60px);
+        background: #f6f8f5;
+        color: #1e2923;
+        padding: 28px 18px 64px;
+      }
+
+      .profile-container {
+        max-width: 880px;
+        margin: 0 auto;
+        display: grid;
+        gap: 18px;
+      }
+
+      .surface-card {
+        background: #ffffff;
+        border: 1px solid #e2e8e0;
+        border-radius: 18px;
+        padding: 24px;
+      }
+
+      .eyebrow {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        color: #39786b;
+      }
+
+      .muted-text {
+        color: #5b6860;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      .welcome-banner,
+      .status-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 14px 18px;
+        border-radius: 14px;
+        background: #edf2e8;
+        border: 1px solid #cfe0cb;
+        color: #263f32;
+        font-size: 14px;
+      }
+
+      .error-banner {
+        margin: 0;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        font-size: 14px;
+      }
+
+      .hero-card {
+        display: grid;
+        grid-template-columns: minmax(220px, 280px) 1fr;
+        gap: 24px;
+        align-items: start;
+      }
+
+      .hero-media {
+        display: grid;
+        gap: 10px;
+      }
+
+      .hero-photo {
+        width: 100%;
+        height: 300px;
+        object-fit: cover;
+        border-radius: 14px;
+        background: #edf2e8;
+      }
+
+      .hero-avatar-fallback {
+        width: 100%;
+        height: 260px;
+        border-radius: 14px;
+        background: #edf2e8;
+        color: #263f32;
+        display: grid;
+        place-items: center;
+        font-size: 64px;
+        font-weight: 800;
+      }
+
+      .thumb-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .thumb-btn {
+        width: 52px;
+        height: 52px;
+        padding: 2px;
+        border-radius: 10px;
+        border: 2px solid transparent;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .thumb-btn.active {
+        border-color: #263f32;
+      }
+
+      .hero-info {
+        display: grid;
+        gap: 14px;
+      }
+
+      .profile-name {
+        margin: 6px 0 4px;
+        font-size: clamp(26px, 4vw, 34px);
+        line-height: 1.15;
+        color: #1e2923;
+      }
+
+      .profile-location {
+        margin: 0;
+        color: #5b6860;
+        font-size: 15px;
+      }
+
+      .work-line {
+        margin: 0;
+        color: #345548;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .stats-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .stat-box {
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: #f6f8f5;
+        border: 1px solid #e2e8e0;
+        display: grid;
+        gap: 2px;
+      }
+
+      .stat-box strong {
+        font-size: 16px;
+        color: #263f32;
+      }
+
+      .stat-box span {
+        font-size: 12px;
+        color: #5b6860;
+      }
+
+      .email-stat strong {
+        font-size: 12px;
+        color: #5b6860;
+      }
+
+      .email-stat span {
+        font-size: 13px;
+        color: #1e2923;
+        font-weight: 600;
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 4px;
+      }
+
+      .section-title {
+        margin: 0 0 12px;
+        font-size: 17px;
+        font-weight: 700;
+        color: #1e2923;
+      }
+
+      .bio-text {
+        margin: 0;
+        color: #374151;
+        line-height: 1.7;
+        white-space: pre-wrap;
+      }
+
+      .detail-grid {
+        display: grid;
+        gap: 20px;
+      }
+
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .info-chip {
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: #edf2e8;
+        color: #263f32;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .info-chip.muted {
+        background: #f3f4f6;
+        color: #374151;
+      }
+
+      .prompts-grid {
+        display: grid;
+        gap: 12px;
+      }
+
+      .prompt-item {
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: #f6f8f5;
+        border: 1px solid #e2e8e0;
+      }
+
+      .prompt-q {
+        margin: 0 0 6px;
+        font-weight: 700;
+        font-size: 14px;
+        color: #263f32;
+      }
+
+      .prompt-a {
+        margin: 0;
+        color: #374151;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 18px;
+        border-radius: 10px;
+        border: 0;
+        background: #263f32;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: #345548;
+      }
+
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 16px;
+        border-radius: 10px;
+        border: 1px solid #d1d5db;
+        background: #ffffff;
+        color: #1e2923;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .btn-danger-outline {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 16px;
+        border-radius: 10px;
+        border: 1px solid #fecaca;
+        background: #ffffff;
+        color: #b91c1c;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .wizard-top-bar {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+      }
+
+      .wizard-form {
+        display: grid;
+        gap: 20px;
+      }
+
+      .wizard-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        font-weight: 700;
+        color: #39786b;
+        margin-bottom: 8px;
+      }
+
+      .wizard-progress {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .progress-segment {
+        height: 5px;
+        border-radius: 99px;
+        background: #e2e8e0;
+      }
+
+      .progress-segment.active {
+        background: #263f32;
+      }
+
+      .wizard-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .photo-picker-surface {
+        border-radius: 20px;
+        background: #263f32;
+        padding: 4px;
+      }
+
+      .existing-photos-card {
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: #f6f8f5;
+        border: 1px solid #e2e8e0;
+      }
+
+      .existing-photos-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .profile-field {
+        display: grid;
+        gap: 6px;
+      }
+
+      .field-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #1e2923;
+      }
+
+      .req {
+        color: #b91c1c;
+      }
+
+      .profile-shell input,
+      .profile-shell select,
+      .profile-shell textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 11px 13px;
+        border: 1px solid #d1d9cf;
+        border-radius: 10px;
+        background: #ffffff;
+        color: #1e2923;
+        font: inherit;
+        font-size: 14px;
+      }
+
+      .two-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 14px;
+      }
+
+      .three-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 10px;
+      }
+
+      .option-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .option-chip {
+        padding: 7px 13px;
+        border-radius: 999px;
+        border: 1px solid #d1d9cf;
+        background: #ffffff;
+        color: #374151;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .option-chip.selected {
+        border-color: #263f32;
+        background: #263f32;
+        color: #ffffff;
+      }
+
+      .wizard-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-top: 8px;
+      }
+
+      .preview-block {
+        display: grid;
+        gap: 10px;
+        padding: 18px;
+        border-radius: 14px;
+        background: #f6f8f5;
+        border: 1px solid #e2e8e0;
+        margin-bottom: 16px;
+      }
+
+      .preview-label {
+        margin: 8px 0 0;
+        font-size: 13px;
+        font-weight: 700;
+        color: #39786b;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      @media (max-width: 700px) {
+        .hero-card {
+          grid-template-columns: 1fr;
         }
-
-        .profile-page .wizard-panel select option {
-          background-color: #fffaf8;
-          color: #292020;
-        }
-
-        body {
-          margin: 0;
-          background: #803c3c;
-          color: #fff8f5;
-          font-family: Arial, Helvetica, sans-serif;
-        }
-
-        .profile-page {
-          box-sizing: border-box;
-          width: 100%;
-          max-width: 820px;
-          min-height: 100vh;
-          margin: 0 auto;
-          padding: 42px 24px 64px;
-          color: #fff8f5;
-        }
-
-        .page-intro {
-          margin-bottom: 34px;
-        }
-
-        .page-intro .eyebrow {
-          margin: 0 0 12px;
-          color: #f4d5a0;
-          font-size: 12px;
-          font-weight: 800;
-          letter-spacing: 2px;
-        }
-
-        .page-intro h1 {
-          margin: 0 0 12px;
-          font-size: clamp(30px, 5vw, 42px);
-          line-height: 1.15;
-          letter-spacing: -1px;
-        }
-
-        .page-intro > p:last-child {
-          margin: 0;
-          color: #f0dada;
-          line-height: 1.6;
-        }
-
-        .profile-page form {
-          display: flex;
-          flex-direction: column;
-          gap: 20px;
-        }
-
-        .wizard-header {
-          margin-bottom: 4px;
-        }
-
-        .wizard-meta {
-          display: flex;
-          justify-content: space-between;
-          margin-bottom: 12px;
-          color: #f4d5a0;
-          font-size: 12px;
-          font-weight: 800;
-          letter-spacing: 1.5px;
-        }
-
-        .visually-hidden {
-          position: absolute;
-          width: 1px;
-          height: 1px;
-          padding: 0;
-          margin: -1px;
-          overflow: hidden;
-          clip: rect(0, 0, 0, 0);
-          white-space: nowrap;
-          border: 0;
-        }
-
-        .wizard-progress {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 8px;
-          margin-bottom: 28px;
-        }
-
-        .progress-segment {
-          height: 5px;
-          border-radius: 99px;
-          background: rgb(255 255 255 / 22%);
-          transition: background 180ms ease;
-        }
-
-        .progress-segment.active {
-          background: #f4d5a0;
-        }
-
-        .wizard-header h2 {
-          margin: 0 0 8px;
-          font-size: clamp(25px, 4vw, 32px);
-          letter-spacing: -0.5px;
-        }
-
-        .step-description {
-          margin: 0;
-          color: #f0dada;
-          line-height: 1.6;
-        }
-
-        .wizard-panel {
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-          animation: brulysFadeIn 180ms ease;
-        }
-
-        .profile-page .wizard-panel > input:not([type="checkbox"]),
-        .profile-page .wizard-panel > select,
-        .profile-page .wizard-panel textarea {
-          box-sizing: border-box;
-          width: 100%;
-          min-width: 0;
-          padding: 15px 16px;
-          border: 1px solid #e2c6c0;
-          border-radius: 12px;
-          background: #fffaf8;
-          color: #292020;
-          font: inherit;
-          outline: none;
-          transition:
-            border-color 180ms ease,
-            box-shadow 180ms ease;
-        }
-
-        .profile-page .wizard-panel input:focus,
-        .profile-page .wizard-panel select:focus,
-        .profile-page .wizard-panel textarea:focus {
-          border-color: #f4d5a0;
-          box-shadow: 0 0 0 3px rgb(244 213 160 / 22%);
-        }
-
-        .profile-page .wizard-panel textarea {
-          min-height: 110px;
-          resize: vertical;
-          line-height: 1.6;
-        }
-
-        .field-label {
-          margin-top: 8px;
-          color: #fff8f5;
-          font-size: 14px;
-          font-weight: 700;
-        }
-
-        .field-label span {
-          color: #f4d5a0;
-        }
-
-        .field-hint {
-          margin: -4px 0 8px;
-          color: #f0dada;
-          font-size: 12px;
-          line-height: 1.5;
-        }
-
-        .section-heading {
-          margin-top: 18px;
-        }
-
-        .section-heading:first-child {
-          margin-top: 0;
-        }
-
-        .section-heading h3 {
-          margin: 0 0 6px;
-          font-size: 20px;
-        }
-
-        .section-heading p {
-          margin: 0 0 8px;
-          color: #f0dada;
-          font-size: 14px;
-          line-height: 1.6;
-        }
-
-        .option-list {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 9px;
-          margin-bottom: 8px;
-        }
-
-        .option-chip {
-          padding: 10px 15px;
-          border: 1px solid #ead3cd;
-          border-radius: 999px;
-          background: #fff7f4;
-          color: #603030;
-          font: inherit;
-          font-size: 14px;
-          font-weight: 600;
-          cursor: pointer;
-          transition:
-            background 150ms ease,
-            color 150ms ease,
-            transform 150ms ease;
-        }
-
-        .option-chip:hover {
-          transform: translateY(-1px);
-        }
-
-        .option-chip.selected {
-          border-color: #f4d5a0;
-          background: #f4d5a0;
-          color: #492323;
-        }
-
-        .question-field {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-
-        .finish-note {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          margin-top: 10px;
-          padding: 15px;
-          border: 1px solid rgb(255 255 255 / 18%);
-          border-radius: 12px;
-          background: rgb(47 19 19 / 18%);
-        }
-
-        .finish-note span {
-          color: #f4d5a0;
-          font-size: 22px;
-        }
-
-        .finish-note p {
-          margin: 0;
-          color: #f0dada;
-          font-size: 14px;
-          line-height: 1.5;
-        }
-
-        .wizard-actions {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          margin-top: 10px;
-        }
-
-        .wizard-actions button {
-          min-height: 48px;
-          padding: 13px 22px;
-          border-radius: 12px;
-          font: inherit;
-          font-weight: 800;
-          cursor: pointer;
-          transition:
-            transform 150ms ease,
-            background 150ms ease;
-        }
-
-        .wizard-actions button:focus-visible,
-        .option-chip:focus-visible {
-          outline: 3px solid #f4d5a0;
-          outline-offset: 3px;
-        }
-
-        .wizard-actions button:disabled {
-          cursor: not-allowed;
-          opacity: 0.65;
-        }
-
-        .back-button {
-          border: 1px solid rgb(255 255 255 / 35%);
-          background: transparent;
-          color: #fff8f5;
-        }
-
-        .continue-button {
-          margin-left: auto;
-          border: 0;
-          background: #fff1e8;
-          color: #713434;
-          box-shadow: 0 8px 20px rgb(35 10 10 / 15%);
-        }
-
-        .continue-button:hover:not(:disabled) {
-          transform: translateY(-1px);
-          background: #ffffff;
-        }
-
-        .form-message {
-          margin: 0;
-          padding: 12px 14px;
-          border: 1px solid rgb(255 241 232 / 35%);
-          border-radius: 10px;
-          color: #fff1e8;
-          line-height: 1.5;
-          overflow-wrap: anywhere;
-        }
-
-        @keyframes brulysFadeIn {
-          from {
-            opacity: 0;
-            transform: translateY(5px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        @media (max-width: 600px) {
-          .profile-page {
-            padding: 28px 16px 44px;
-          }
-
-          .wizard-actions button {
-            flex: 1;
-          }
-
-          .option-chip {
-            padding: 9px 12px;
-            font-size: 13px;
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .wizard-panel {
-            animation: none;
-          }
-
-          .option-chip,
-          .wizard-actions button,
-          .progress-segment {
-            transition: none;
-          }
-        }
-        .profile-field {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-
-        .profile-field .field-label {
-          margin-top: 4px;
-        }
-
-        .profile-field input,
-        .profile-field select,
-        .profile-field textarea {
-          width: 100%;
-          box-sizing: border-box;
-        }
-
-        .profile-field .field-hint {
-          margin: 0;
-          color: #f0dada;
-          font-size: 13px;
-          line-height: 1.5;
-        }
-      `}</style>
-    </main>
+      }
+    `}</style>
   );
 }
