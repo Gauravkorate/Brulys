@@ -6,6 +6,18 @@ export const SESSION_COOKIE = "brulys_session";
 
 export const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
 
+export function getSessionCookieOptions() {
+  const isProduction = process.env.NODE_ENV === "production";
+
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? ("none" as const) : ("lax" as const),
+    path: "/",
+    maxAge: SESSION_DURATION_MS,
+  };
+}
+
 function hashToken(token: string) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }

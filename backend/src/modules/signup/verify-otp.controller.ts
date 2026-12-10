@@ -1,8 +1,9 @@
 import type { Request, Response } from "express";
 import { verifyOtp } from "./verify-otp.service.js";
-
-const isProduction =
-  process.env.NODE_ENV === "production";
+import {
+  getSessionCookieOptions,
+  SESSION_COOKIE,
+} from "../auth/auth.service.js";
 
 export async function verifyOtpController(
   req: Request,
@@ -24,15 +25,9 @@ export async function verifyOtpController(
     const result = await verifyOtp(userId, String(otp));
 
     res.cookie(
-      "brulys_session",
+      SESSION_COOKIE,
       result.sessionToken,
-      {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 30 * 24 * 60 * 60 * 1000,
-      }
+      getSessionCookieOptions(),
     );
 
     return res.status(200).json({

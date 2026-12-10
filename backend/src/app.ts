@@ -31,9 +31,8 @@ const allowedOrigins = new Set(
     .filter(Boolean),
 );
 
-// Configure this only when the deployment uses a trusted
-// reverse proxy with exactly one proxy hop.
-if (process.env.TRUST_PROXY === "1") {
+// Configure trust proxy when behind a reverse proxy (e.g. Render) or explicitly enabled.
+if (process.env.TRUST_PROXY === "1" || process.env.NODE_ENV === "production") {
   app.set("trust proxy", 1);
 }
 
@@ -179,7 +178,12 @@ app.use(
   }),
 );
 
-// Serve uploaded profile photos.
+// Health check endpoint for hosting providers (Render, etc.).
+app.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
+// Serve uploaded profile photos (local dev fallback).
 app.use("/uploads", express.static(path.resolve("uploads")));
 
 // Existing API routes — retained, not duplicated.

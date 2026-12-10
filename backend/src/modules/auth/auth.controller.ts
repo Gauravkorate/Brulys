@@ -1,21 +1,11 @@
 import type { Request, Response } from "express";
 import {
+  getSessionCookieOptions,
   loginUser,
   revokeSession,
   SESSION_COOKIE,
-  SESSION_DURATION_MS,
 } from "./auth.service.js";
 import { getSessionToken } from "../middleware/auth.js";
-
-const isProduction = process.env.NODE_ENV === "production";
-
-const cookieOptions = {
-  httpOnly: true,
-  secure: isProduction,
-  sameSite: "lax" as const,
-  path: "/",
-  maxAge: SESSION_DURATION_MS,
-};
 
 function getLoginErrorStatus(message: string): number {
   if (
@@ -45,7 +35,7 @@ export async function loginController(req: Request, res: Response) {
 
     const result = await loginUser(email, password);
 
-    res.cookie(SESSION_COOKIE, result.sessionToken, cookieOptions);
+    res.cookie(SESSION_COOKIE, result.sessionToken, getSessionCookieOptions());
 
     return res.status(200).json({
       message: "Login successful",
@@ -83,11 +73,13 @@ export async function logoutController(req: Request, res: Response) {
     await revokeSession(sessionToken);
   }
 
+  const { httpOnly, secure, sameSite, path } = getSessionCookieOptions();
+
   res.clearCookie(SESSION_COOKIE, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
-    path: "/",
+    httpOnly,
+    secure,
+    sameSite,
+    path,
   });
 
   return res.status(200).json({

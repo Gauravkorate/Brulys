@@ -1,7 +1,3 @@
-
-import { randomBytes } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { Router } from "express";
 import multer from "multer";
 
@@ -12,8 +8,6 @@ const router = Router();
 
 const MAX_PHOTOS = 5;
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
-const uploadDir = path.resolve("uploads/profile");
-fs.mkdirSync(uploadDir, { recursive: true });
 
 const allowedImageTypes: Record<string, string> = {
   "image/jpeg": ".jpg",
@@ -21,24 +15,8 @@ const allowedImageTypes: Record<string, string> = {
   "image/webp": ".webp",
 };
 
-const storage = multer.diskStorage({
-  destination: uploadDir,
-
-  filename: (_req, file, callback) => {
-    const extension = allowedImageTypes[file.mimetype];
-
-    if (!extension) {
-      return callback(new Error("Unsupported image format"), "");
-    }
-
-    const filename = `${randomBytes(16).toString("hex")}${extension}`;
-
-    return callback(null, filename);
-  },
-});
-
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
 
   limits: {
     files: MAX_PHOTOS,
